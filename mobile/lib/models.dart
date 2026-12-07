@@ -1805,11 +1805,16 @@ class PreviewStore extends ChangeNotifier {
     }
   }
 
+  /// True while fetching the next batch of Discover profiles from the backend.
+  bool refreshingDiscover = false;
+
   /// Re-fetches people to discover (e.g. after onboarding or on return to
   /// the Discover tab).
   Future<void> refreshMembers() async {
     final b = backend;
-    if (b == null || !b.signedIn) return;
+    if (b == null || !b.signedIn || refreshingDiscover) return;
+    refreshingDiscover = true;
+    if (discover.isEmpty) notifyListeners();
     try {
       await _loadSampleIds(b);
       var rows = await b.discover(maxKm: _maxKm);
@@ -1823,11 +1828,16 @@ class PreviewStore extends ChangeNotifier {
         ..clear()
         ..addAll(rows
             .map((r) => Person.fromCard(r, b.photoUrl, voiceUrl: b.voiceUrl))
-            .where((p) => !passed.contains(p.id) && !liked.contains(p.id)));
-      notifyListeners();
+            .where((p) =>
+                !passed.contains(p.id) &&
+                !liked.contains(p.id) &&
+                !conversations.any((c) => c.person.id == p.id)));
       _loadQuizAnswers(b).ignore();
     } catch (_) {
       _failed('Couldn’t load people right now. Check your connection.');
+    } finally {
+      refreshingDiscover = false;
+      notifyListeners();
     }
   }
 

@@ -64,6 +64,15 @@ class DiscoverScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final people = store.discover;
     if (people.isEmpty) {
+      if (!store.paused && store.refreshingDiscover) {
+        return Center(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const CircularProgressIndicator(),
+          const SizedBox(height: 16),
+          Text('Finding people nearby…',
+              style: TextStyle(color: EverlaneColors.muted)),
+        ]));
+      }
       final empty = EmptyState(
         icon: Icons.wb_sunny_outlined,
         title: store.paused ? 'Take your time.' : 'You’re all caught up.',
@@ -724,8 +733,9 @@ class PersonDetailsScreen extends StatelessWidget {
               child: Hero(
                   tag: 'portrait-${person.id}',
                   child: _Parallax(child: Portrait(person, radius: 0))));
-          final details =
-              personDetails(context, store, person, fromChat: fromChat);
+          final details = personDetails(context, store, person,
+              fromChat: fromChat,
+              onLiked: fromChat ? null : () => Navigator.of(context).pop());
           if (c.maxWidth >= Breakpoints.twoPane) {
             // Computers: the photo fills the left half, details scroll on
             // the right.
@@ -771,7 +781,7 @@ class PersonDetailsScreen extends StatelessWidget {
 /// desktop Discover panel.
 List<Widget> personDetails(
         BuildContext context, PreviewStore store, Person person,
-        {bool fromChat = false}) =>
+        {bool fromChat = false, VoidCallback? onLiked}) =>
     [
       Row(children: [
         Expanded(
@@ -781,7 +791,8 @@ List<Widget> personDetails(
           RoundButton(
               icon: Icons.favorite_border_rounded,
               label: 'Like ${person.name}’s photo',
-              onTap: () => showLikeComposer(context, store, person, 'photo'))
+              onTap: () => showLikeComposer(context, store, person, 'photo',
+                  onLiked: onLiked))
       ]),
       Text('${person.city} · ${person.distanceLabel}',
           style: TextStyle(fontSize: 16, color: EverlaneColors.muted)),
@@ -849,7 +860,8 @@ List<Widget> personDetails(
                       icon: Icons.favorite_border,
                       label: 'Like this prompt',
                       onTap: () => showLikeComposer(
-                          context, store, person, 'My ideal Sunday'))),
+                          context, store, person, 'My ideal Sunday',
+                          onLiked: onLiked))),
           ])),
     ];
 
@@ -910,12 +922,14 @@ class DetailHeading extends StatelessWidget {
 /// Likes a photo, prompt or soundtrack straight away. A like doesn't open a
 /// message box; writing to someone first is what a Spark is for.
 Future<void> showLikeComposer(BuildContext context, PreviewStore store,
-    Person person, String target) async {
+    Person person, String target,
+    {VoidCallback? onLiked}) async {
   if (store.outOfLikes) {
     showOutOfLikes(context, store);
     return;
   }
   store.like(person, target: target);
+  onLiked?.call();
   showNotice(
       context,
       person.remote
@@ -4005,7 +4019,8 @@ class _DetailActions extends StatelessWidget {
                                 label: 'Like ${person.name.split(' ').first}',
                                 icon: Icons.favorite_rounded,
                                 onTap: () => showLikeComposer(
-                                    context, store, person, 'photo'))),
+                                    context, store, person, 'photo',
+                                    onLiked: () => Navigator.of(context).pop()))),
                       ]))))));
 }
 
