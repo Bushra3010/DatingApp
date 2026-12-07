@@ -17,6 +17,7 @@ import 'hangouts.dart';
 import 'introductions.dart';
 import 'legal.dart';
 import 'onboarding.dart';
+import 'responsive.dart';
 import 'support.dart';
 import 'upi.dart';
 
@@ -107,9 +108,13 @@ class DiscoverScreen extends StatelessWidget {
       if (swipe == null) {
         showLikeComposer(context, store, person, 'photo');
       } else {
-        swipe.flyOut(right: true, then: () {
-          if (context.mounted) showLikeComposer(context, store, person, 'photo');
-        });
+        swipe.flyOut(
+            right: true,
+            then: () {
+              if (context.mounted) {
+                showLikeComposer(context, store, person, 'photo');
+              }
+            });
       }
     }
 
@@ -118,9 +123,11 @@ class DiscoverScreen extends StatelessWidget {
       if (swipe == null) {
         pass(context, person);
       } else {
-        swipe.flyOut(right: false, then: () {
-          if (context.mounted) pass(context, person);
-        });
+        swipe.flyOut(
+            right: false,
+            then: () {
+              if (context.mounted) pass(context, person);
+            });
       }
     }
 
@@ -129,6 +136,85 @@ class DiscoverScreen extends StatelessWidget {
         editorialRoute<void>(
             (_) => PersonDetailsScreen(person: person, store: store)));
     final flags = store.settings;
+    final swipeCard = SwipeCard(
+        key: card,
+        onLike: () => swipeLike(context, person),
+        onPass: () => pass(context, person),
+        child: _PersonCard(
+            person: person,
+            onOpen: details,
+            onMore: () => showSafety(context, store, person),
+            onBoost: flags.boost ? () => showBoost(context, store) : null,
+            onPass: passTap,
+            onLike: like,
+            onSpark:
+                flags.sparks ? () => showSpark(context, store, person) : null,
+            showUndo: flags.rewind,
+            onUndo: store.canUndo ? () => undoPass(context) : null,
+            onPrompt: (target) {
+              HapticFeedback.selectionClick();
+              showCommentComposer(context, store, person, target);
+            }));
+    if (isWide(context)) {
+      return LayoutBuilder(builder: (context, c) {
+        final twoPane = c.maxWidth >= Breakpoints.twoPane;
+        final pad = centredPadding(c.maxWidth, twoPane ? 1180 : 560,
+            const EdgeInsets.symmetric(horizontal: 32));
+        final header = Padding(
+            padding: EdgeInsets.fromLTRB(pad.left, 28, pad.right, 18),
+            child: Row(children: [
+              Expanded(
+                  child: Text('Discover',
+                      style: EverlaneFonts.playfair(
+                          size: 34,
+                          weight: FontWeight.w700,
+                          color: EverlaneColors.plum))),
+              OutlinedButton.icon(
+                  onPressed: () => showFilters(context, store),
+                  icon: const Icon(Icons.tune_rounded, size: 18),
+                  label: const Text('Preferences')),
+            ]));
+        return Column(children: [
+          AnnouncementBanner(store: store),
+          header,
+          Expanded(
+              child: Padding(
+                  padding: EdgeInsets.fromLTRB(pad.left, 0, pad.right, 28),
+                  child: twoPane
+                      ? Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                              // A portrait card, sized from the height
+                              // available, never stretched to the width.
+                              LayoutBuilder(
+                                  builder: (context, cc) => SizedBox(
+                                      width: (cc.maxHeight * .7)
+                                          .clamp(340.0, 500.0),
+                                      child: swipeCard)),
+                              const SizedBox(width: 32),
+                              Expanded(
+                                  child: Container(
+                                      decoration: BoxDecoration(
+                                          color: EverlaneColors.card,
+                                          borderRadius:
+                                              BorderRadius.circular(28),
+                                          border: Border.all(
+                                              color: EverlaneColors.line)),
+                                      child: ClipRRect(
+                                          borderRadius:
+                                              BorderRadius.circular(28),
+                                          child: ListView(
+                                              key: ObjectKey(person),
+                                              padding: const EdgeInsets.all(28),
+                                              children: personDetails(
+                                                  context, store, person))))),
+                            ])
+                      : Center(
+                          child:
+                              AspectRatio(aspectRatio: .7, child: swipeCard)))),
+        ]);
+      });
+    }
     return Column(children: [
       AnnouncementBanner(store: store),
       Padding(
@@ -138,36 +224,16 @@ class DiscoverScreen extends StatelessWidget {
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-            Text('Discover',
-                style: EverlaneFonts.playfair(
-                    size: 30,
-                    weight: FontWeight.w700,
-                    color: EverlaneColors.plum)),
-          ]))),
+                    Text('Discover',
+                        style: EverlaneFonts.playfair(
+                            size: 30,
+                            weight: FontWeight.w700,
+                            color: EverlaneColors.plum)),
+                  ]))),
       Expanded(
           child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: SwipeCard(
-                  key: card,
-                  onLike: () => swipeLike(context, person),
-                  onPass: () => pass(context, person),
-                  child: _PersonCard(
-                      person: person,
-                      onOpen: details,
-                      onMore: () => showSafety(context, store, person),
-                      onBoost:
-                          flags.boost ? () => showBoost(context, store) : null,
-                      onPass: passTap,
-                      onLike: like,
-                      onSpark: flags.sparks
-                          ? () => showSpark(context, store, person)
-                          : null,
-                      showUndo: flags.rewind,
-                      onUndo: store.canUndo ? () => undoPass(context) : null,
-                      onPrompt: (target) {
-                        HapticFeedback.selectionClick();
-                        showCommentComposer(context, store, person, target);
-                      })))),
+              child: swipeCard)),
       const SizedBox(height: 10),
     ]);
   }
@@ -310,29 +376,29 @@ class SwipeCardState extends State<SwipeCard> with TickerProviderStateMixin {
                 child: ScaleTransition(
                     scale: Tween(begin: .92, end: 1.0).animate(rise),
                     child: Transform.translate(
-                offset: Offset(dx, 0),
-                // A slight 3D turn, like lifting a magazine page.
-                child: Transform(
-                    alignment: Alignment.center,
-                    transform: Matrix4.identity()
-                      ..setEntry(3, 2, .0012)
-                      ..rotateY(-progress * .28)
-                      ..rotateZ(progress * .04),
-                    child: Stack(children: [
-                      widget.child,
-                      if (progress > 0)
-                        _SwipeStamp(
-                            label: 'LIKE',
-                            color: EverlaneColors.like,
-                            opacity: progress,
-                            alignment: Alignment.topLeft),
-                      if (progress < 0)
-                        _SwipeStamp(
-                            label: 'PASS',
-                            color: EverlaneColors.pass,
-                            opacity: -progress,
-                            alignment: Alignment.topRight),
-                    ]))))));
+                        offset: Offset(dx, 0),
+                        // A slight 3D turn, like lifting a magazine page.
+                        child: Transform(
+                            alignment: Alignment.center,
+                            transform: Matrix4.identity()
+                              ..setEntry(3, 2, .0012)
+                              ..rotateY(-progress * .28)
+                              ..rotateZ(progress * .04),
+                            child: Stack(children: [
+                              widget.child,
+                              if (progress > 0)
+                                _SwipeStamp(
+                                    label: 'LIKE',
+                                    color: EverlaneColors.like,
+                                    opacity: progress,
+                                    alignment: Alignment.topLeft),
+                              if (progress < 0)
+                                _SwipeStamp(
+                                    label: 'PASS',
+                                    color: EverlaneColors.pass,
+                                    opacity: -progress,
+                                    alignment: Alignment.topRight),
+                            ]))))));
       });
 }
 
@@ -414,9 +480,7 @@ class _PersonCard extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(
-              color: Colors.white,
-              fontSize: 13,
-              fontWeight: FontWeight.w500)));
+              color: Colors.white, fontSize: 13, fontWeight: FontWeight.w500)));
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, c) {
@@ -446,7 +510,13 @@ class _PersonCard extends StatelessWidget {
                               gradient: LinearGradient(
                                   begin: Alignment.topCenter,
                                   end: Alignment.bottomCenter,
-                                  stops: [0, .22, .45, .75, 1],
+                                  stops: [
+                        0,
+                        .22,
+                        .45,
+                        .75,
+                        1
+                      ],
                                   colors: [
                         Color(0x73000000),
                         Color(0x00000000),
@@ -587,11 +657,9 @@ class _PersonCard extends StatelessWidget {
                         Expanded(
                             child: IgnorePointer(
                                 child: Center(
-                                    child: person.sample
-                                        ? const SampleBadge(onPhoto: true)
-                                        : person.presence == null
-                                            ? const SizedBox.shrink()
-                                            : PresenceBadge(person.presence!)))),
+                                    child: person.presence == null
+                                        ? const SizedBox.shrink()
+                                        : PresenceBadge(person.presence!)))),
                         _RoundAction(
                             icon: Icons.favorite_rounded,
                             label: 'Like ${person.name}’s photo',
@@ -650,113 +718,140 @@ class PersonDetailsScreen extends StatelessWidget {
         // Pass or like from anywhere on the page, without scrolling back up.
         bottomNavigationBar:
             fromChat ? null : _DetailActions(store: store, person: person),
-        body: Center(
-            child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 480),
-                child: ListView(
-                    padding: const EdgeInsets.fromLTRB(24, 12, 24, 30),
+        body: LayoutBuilder(builder: (context, c) {
+          final photo = ClipRRect(
+              borderRadius: BorderRadius.circular(22),
+              child: Hero(
+                  tag: 'portrait-${person.id}',
+                  child: _Parallax(child: Portrait(person, radius: 0))));
+          final details =
+              personDetails(context, store, person, fromChat: fromChat);
+          if (c.maxWidth >= Breakpoints.twoPane) {
+            // Computers: the photo fills the left half, details scroll on
+            // the right.
+            final pad = centredPadding(
+                c.maxWidth, 1160, const EdgeInsets.fromLTRB(32, 12, 32, 30));
+            return Padding(
+                padding: EdgeInsets.only(left: pad.left, right: pad.right),
+                child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (person.sample) ...[
-                        const SampleNotice(),
-                        const SizedBox(height: 14),
-                      ],
-                      AspectRatio(
-                          aspectRatio: 1.05,
-                          child: ClipRRect(
-                              borderRadius: BorderRadius.circular(22),
-                              child: Hero(
-                                  tag: 'portrait-${person.id}',
-                                  child: _Parallax(
-                                      child: Portrait(person, radius: 0))))),
-                      const SizedBox(height: 22),
-                      Row(children: [
-                        Expanded(
-                            child: Text('${person.name}, ${person.age}',
-                                style: Theme.of(context).textTheme.titleLarge)),
-                        if (!fromChat)
-                          RoundButton(
-                              icon: Icons.favorite_border_rounded,
-                              label: 'Like ${person.name}’s photo',
-                              onTap: () => showLikeComposer(
-                                  context, store, person, 'photo'))
-                      ]),
-                      Text('${person.city} · ${person.distanceLabel}',
-                          style: TextStyle(
-                              fontSize: 16, color: EverlaneColors.muted)),
-                      const SizedBox(height: 16),
-                      Wrap(spacing: 8, runSpacing: 8, children: [
-                        for (final c in person.lookingFor) Tag(c.icon, c.title)
-                      ]),
-                      if (person.hasVoice) ...[
-                        const SizedBox(height: 22),
-                        VoicePrompt.of(person),
-                      ],
-                      if (store.settings.quiz) ...[
-                        const SizedBox(height: 22),
-                        ListenableBuilder(
-                            listenable: store,
-                            builder: (context, _) =>
-                                ChemistryCard(store: store, person: person)),
-                      ],
-                      const SizedBox(height: 30),
-                      const DetailHeading(
-                          icon: Icons.person_outline_rounded,
-                          title: 'About',
-                          color: EverlaneColors.star),
-                      const SizedBox(height: 12),
-                      Text(
-                          person.bio.isNotEmpty
-                              ? person.bio
-                              : '${person.job}. Looking for a lasting connection and someone to share the everyday adventures with.',
-                          style: TextStyle(
-                              color: EverlaneColors.muted, height: 1.7)),
-                      if (lifestyleTags(person).isNotEmpty) ...[
-                        const SizedBox(height: 14),
-                        Wrap(spacing: 8, runSpacing: 8, children: [
-                          for (final t in lifestyleTags(person)) _EmojiTag(t)
-                        ]),
-                      ],
-                      const SizedBox(height: 28),
-                      const DetailHeading(
-                          icon: Icons.favorite_rounded,
-                          title: 'Interests',
-                          color: EverlaneColors.like),
-                      const SizedBox(height: 16),
-                      Wrap(spacing: 10, runSpacing: 10, children: [
-                        for (final tag in person.interests)
-                          Tag(Icons.auto_awesome_outlined, tag),
-                      ]),
-                      const SizedBox(height: 28),
-                      Container(
-                          padding: const EdgeInsets.all(22),
-                          decoration: BoxDecoration(
-                              color: EverlaneColors.blush,
-                              borderRadius: BorderRadius.circular(20)),
-                          child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                      Expanded(
+                          child: Padding(
+                              padding:
+                                  const EdgeInsets.only(top: 12, bottom: 30),
+                              child: Align(
+                                  alignment: Alignment.topCenter,
+                                  child: AspectRatio(
+                                      aspectRatio: .78, child: photo)))),
+                      const SizedBox(width: 40),
+                      Expanded(
+                          child: ListView(
+                              padding:
+                                  const EdgeInsets.only(top: 12, bottom: 30),
                               children: [
-                                const Text('My ideal Sunday',
-                                    style:
-                                        TextStyle(fontWeight: FontWeight.w700)),
-                                const SizedBox(height: 12),
-                                Text(person.answer,
-                                    style: const TextStyle(
-                                        fontSize: 20, height: 1.5)),
-                                if (!fromChat)
-                                  Align(
-                                      alignment: Alignment.centerRight,
-                                      child: RoundButton(
-                                          icon: Icons.favorite_border,
-                                          label: 'Like this prompt',
-                                          onTap: () => showLikeComposer(
-                                              context,
-                                              store,
-                                              person,
-                                              'My ideal Sunday'))),
-                              ])),
-                    ]))),
+                            ...details,
+                          ])),
+                    ]));
+          }
+          return ListView(
+              padding: centredPadding(
+                  c.maxWidth, 480, const EdgeInsets.fromLTRB(24, 12, 24, 30)),
+              children: [
+                AspectRatio(aspectRatio: 1.05, child: photo),
+                const SizedBox(height: 22),
+                ...details,
+              ]);
+        }),
       );
 }
+
+/// Everything on a profile below the photo: name, tags, voice, chemistry,
+/// about, interests and the prompt. Shared by the details page and the
+/// desktop Discover panel.
+List<Widget> personDetails(
+        BuildContext context, PreviewStore store, Person person,
+        {bool fromChat = false}) =>
+    [
+      Row(children: [
+        Expanded(
+            child: Text('${person.name}, ${person.age}',
+                style: Theme.of(context).textTheme.titleLarge)),
+        if (!fromChat)
+          RoundButton(
+              icon: Icons.favorite_border_rounded,
+              label: 'Like ${person.name}’s photo',
+              onTap: () => showLikeComposer(context, store, person, 'photo'))
+      ]),
+      Text('${person.city} · ${person.distanceLabel}',
+          style: TextStyle(fontSize: 16, color: EverlaneColors.muted)),
+      const SizedBox(height: 16),
+      Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [for (final c in person.lookingFor) Tag(c.icon, c.title)]),
+      if (person.hasVoice) ...[
+        const SizedBox(height: 22),
+        VoicePrompt.of(person),
+      ],
+      if (store.settings.quiz) ...[
+        const SizedBox(height: 22),
+        ListenableBuilder(
+            listenable: store,
+            builder: (context, _) =>
+                ChemistryCard(store: store, person: person)),
+      ],
+      const SizedBox(height: 30),
+      const DetailHeading(
+          icon: Icons.person_outline_rounded,
+          title: 'About',
+          color: EverlaneColors.star),
+      const SizedBox(height: 12),
+      Text(
+          person.bio.isNotEmpty
+              ? person.bio
+              : '${person.job}. Looking for a lasting connection and someone to share the everyday adventures with.',
+          style: TextStyle(color: EverlaneColors.muted, height: 1.7)),
+      if (lifestyleTags(person).isNotEmpty) ...[
+        const SizedBox(height: 14),
+        Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [for (final t in lifestyleTags(person)) _EmojiTag(t)]),
+      ],
+      const SizedBox(height: 28),
+      const DetailHeading(
+          icon: Icons.favorite_rounded,
+          title: 'Interests',
+          color: EverlaneColors.like),
+      const SizedBox(height: 16),
+      Wrap(spacing: 10, runSpacing: 10, children: [
+        for (final tag in person.interests)
+          Tag(Icons.auto_awesome_outlined, tag),
+      ]),
+      const SizedBox(height: 28),
+      Container(
+          padding: const EdgeInsets.all(22),
+          decoration: BoxDecoration(
+              color: EverlaneColors.blush,
+              borderRadius: BorderRadius.circular(20)),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('My ideal Sunday',
+                style: TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 12),
+            Text(person.answer,
+                style: const TextStyle(fontSize: 20, height: 1.5)),
+            if (!fromChat)
+              Align(
+                  alignment: Alignment.centerRight,
+                  child: RoundButton(
+                      icon: Icons.favorite_border,
+                      label: 'Like this prompt',
+                      onTap: () => showLikeComposer(
+                          context, store, person, 'My ideal Sunday'))),
+          ])),
+    ];
 
 /// A person's lifestyle answers as short tags, e.g. "🍷 Socially".
 List<String> lifestyleTags(Person p) => [
@@ -830,8 +925,8 @@ Future<void> showLikeComposer(BuildContext context, PreviewStore store,
 
 /// Asks about a photo: opens a message box and sends just the message, not
 /// a like. Nothing is sent until you tap Send.
-void showCommentComposer(BuildContext context, PreviewStore store,
-    Person person, String target) {
+void showCommentComposer(
+    BuildContext context, PreviewStore store, Person person, String target) {
   final comment = TextEditingController();
   showEverlaneSheet(
       context,
@@ -850,8 +945,7 @@ void showCommentComposer(BuildContext context, PreviewStore store,
             minLines: 1,
             maxLines: 4,
             textCapitalization: TextCapitalization.sentences,
-            decoration:
-                const InputDecoration(hintText: 'Write a message')),
+            decoration: const InputDecoration(hintText: 'Write a message')),
         const SizedBox(height: 12),
         Builder(
             builder: (sheet) => ValueListenableBuilder<TextEditingValue>(
@@ -937,8 +1031,7 @@ class _FiltersSheetState extends State<_FiltersSheet> {
   }
 
   Widget heading(String text) => Padding(
-      padding: const EdgeInsets.only(top: 26, bottom: 8),
-      child: Eyebrow(text));
+      padding: const EdgeInsets.only(top: 26, bottom: 8), child: Eyebrow(text));
 
   Widget valueRow(String label, String value) => Row(children: [
         Expanded(child: Text(label)),
@@ -989,8 +1082,8 @@ class _FiltersSheetState extends State<_FiltersSheet> {
                     style: Theme.of(context).textTheme.headlineMedium)),
             TextButton(
                 onPressed: () => edit(const DiscoverFilters()),
-                style: TextButton.styleFrom(
-                    foregroundColor: EverlaneColors.muted),
+                style:
+                    TextButton.styleFrom(foregroundColor: EverlaneColors.muted),
                 child: const Text('Reset')),
           ])),
       Expanded(
@@ -1019,8 +1112,8 @@ class _FiltersSheetState extends State<_FiltersSheet> {
                     onSelected: (_) => setState(() => showMe = option)),
             ]),
             heading('Age and distance'),
-            valueRow('Age range',
-                '${f.ages.start.round()}–${f.ages.end.round()}'),
+            valueRow(
+                'Age range', '${f.ages.start.round()}–${f.ages.end.round()}'),
             RangeSlider(
                 values: f.ages,
                 min: 18,
@@ -1128,10 +1221,9 @@ class _FiltersSheetState extends State<_FiltersSheet> {
                       const Text('Languages',
                           style: TextStyle(fontWeight: FontWeight.w600)),
                       const SizedBox(height: 8),
-                      chips(
-                          [for (final l in PreviewStore.languageOptions) (l, l)],
-                          f.languages,
-                          (v) => edit(f.copyWith(languages: v))),
+                      chips([
+                        for (final l in PreviewStore.languageOptions) (l, l)
+                      ], f.languages, (v) => edit(f.copyWith(languages: v))),
                       const SizedBox(height: 16),
                       valueRow(
                           'Height',
@@ -1152,8 +1244,11 @@ class _FiltersSheetState extends State<_FiltersSheet> {
                           (v) => edit(f.copyWith(smoking: v))),
                       group('Education', Lifestyle.education, f.education,
                           (v) => edit(f.copyWith(education: v))),
-                      group('Family plans', Lifestyle.familyPlans,
-                          f.familyPlans, (v) => edit(f.copyWith(familyPlans: v))),
+                      group(
+                          'Family plans',
+                          Lifestyle.familyPlans,
+                          f.familyPlans,
+                          (v) => edit(f.copyWith(familyPlans: v))),
                       const SizedBox(height: 16),
                       const Text('Profile quality',
                           style: TextStyle(fontWeight: FontWeight.w600)),
@@ -1170,8 +1265,8 @@ class _FiltersSheetState extends State<_FiltersSheet> {
           decoration: BoxDecoration(
               color: EverlaneColors.paper,
               border: Border(top: BorderSide(color: EverlaneColors.line))),
-          child: GradientButton(
-              label: 'Show my people ($count)', onTap: apply)),
+          child:
+              GradientButton(label: 'Show my people ($count)', onTap: apply)),
     ]);
   }
 }
@@ -1288,8 +1383,10 @@ class _NearbyBanner extends StatelessWidget {
             : count == 1
                 ? '1 person close to you'
                 : '$count people close to you',
-        onTap: () => Navigator.push(context,
-            MaterialPageRoute<void>(builder: (_) => NearbyScreen(store: store))));
+        onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+                builder: (_) => NearbyScreen(store: store))));
   }
 }
 
@@ -1491,125 +1588,201 @@ class LikesScreen extends StatelessWidget {
           icon: Icons.favorite_border,
           title: 'Not available right now.',
           detail: 'Likes you is taking a short break. Check back soon.')
-      : ListView(padding: const EdgeInsets.all(24), children: [
-        const Eyebrow('The feeling could be mutual'),
-        const SizedBox(height: 10),
-        Text('Likes you', style: Theme.of(context).textTheme.headlineLarge),
-        const SizedBox(height: 10),
-        Text('A little interest. A lovely place to start.',
-            style: TextStyle(color: EverlaneColors.muted)),
-        const SizedBox(height: 28),
-        if (store.incoming.isNotEmpty && !store.canSeeLikes)
-          _HiddenLikes(store: store)
-        else if (store.incoming.isEmpty)
-          const EmptyState(
-              icon: Icons.favorite_border,
-              title: 'Room for something good.',
-              detail:
-                  'You’re all caught up. New likes will find their way here.'),
-        if (store.canSeeLikes)
-          for (final p in store.incoming)
-            Padding(
-                padding: const EdgeInsets.only(bottom: 22),
-                child: Container(
-                    decoration: BoxDecoration(
-                        color: EverlaneColors.card,
-                        borderRadius: BorderRadius.circular(22),
-                        border: Border.all(color: EverlaneColors.line)),
-                    child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Portrait(p, height: 240, width: double.infinity),
-                          Padding(
-                              padding: const EdgeInsets.all(20),
+      : LayoutBuilder(builder: (context, c) {
+          // One card per row on phones; a grid of cards on bigger screens.
+          final pad = centredPadding(c.maxWidth, 1200,
+              EdgeInsets.all(c.maxWidth >= Breakpoints.tablet ? 32 : 24));
+          final inner = c.maxWidth - pad.horizontal;
+          const gap = 22.0;
+          final cols = c.maxWidth >= Breakpoints.tablet
+              ? (inner / 340).floor().clamp(1, 4)
+              : 1;
+          final cardWidth = (inner - gap * (cols - 1)) / cols;
+          return ListView(padding: pad, children: [
+            const Eyebrow('The feeling could be mutual'),
+            const SizedBox(height: 10),
+            Text('Likes you', style: Theme.of(context).textTheme.headlineLarge),
+            const SizedBox(height: 10),
+            Text('A little interest. A lovely place to start.',
+                style: TextStyle(color: EverlaneColors.muted)),
+            const SizedBox(height: 28),
+            if (store.incoming.isNotEmpty && !store.canSeeLikes)
+              Center(
+                  child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 520),
+                      child: _HiddenLikes(store: store)))
+            else if (store.incoming.isEmpty)
+              const EmptyState(
+                  icon: Icons.favorite_border,
+                  title: 'Room for something good.',
+                  detail:
+                      'You’re all caught up. New likes will find their way here.'),
+            if (store.canSeeLikes)
+              Wrap(spacing: gap, children: [
+                for (final p in store.incoming)
+                  SizedBox(
+                      width: cardWidth,
+                      child: Padding(
+                          padding: const EdgeInsets.only(bottom: 22),
+                          child: Container(
+                              decoration: BoxDecoration(
+                                  color: EverlaneColors.card,
+                                  borderRadius: BorderRadius.circular(22),
+                                  border:
+                                      Border.all(color: EverlaneColors.line)),
                               child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Row(children: [
-                                      Text('${p.name}, ${p.age}',
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .titleLarge),
-                                      if (p.verified) ...[
-                                        const SizedBox(width: 7),
-                                        const Icon(Icons.verified,
-                                            size: 17,
-                                            color: EverlaneColors.boost),
-                                      ],
-                                    ]),
-                                    const SizedBox(height: 5),
-                                    Text(
-                                        _likedWhat(store.likeNotes[p.id]),
-                                        style: TextStyle(
-                                            fontSize: 12,
-                                            color: EverlaneColors.muted)),
-                                    if (_likeQuote(store, p) case final quote?) ...[
-                                      const SizedBox(height: 16),
-                                      Text('“$quote”',
-                                          style: const TextStyle(
-                                              fontSize: 20, height: 1.45)),
-                                    ],
-                                    const SizedBox(height: 20),
-                                    Row(children: [
-                                      RoundButton(
-                                          icon: Icons.close,
-                                          label: 'Remove ${p.name}’s like',
-                                          onTap: () => store.removeLike(p)),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                          child: FilledButton(
-                                              onPressed: () async {
-                                                final chat = store.match(p);
-                                                final openChat =
-                                                    await Navigator.push<bool>(
-                                                        context,
-                                                        PageRouteBuilder<bool>(
-                                                            transitionDuration:
-                                                                const Duration(
-                                                                    milliseconds:
-                                                                        420),
-                                                            pageBuilder: (_, __,
-                                                                    ___) =>
-                                                                MatchCelebration(
-                                                                    store: store,
-                                                                    person: p),
-                                                            transitionsBuilder:
-                                                                (context,
-                                                                        animation,
-                                                                        _,
-                                                                        child) =>
-                                                                    FadeTransition(
-                                                                        opacity:
-                                                                            animation,
-                                                                        child:
-                                                                            child)));
-                                                if (openChat == true &&
-                                                    context.mounted) {
-                                                  Navigator.push(
-                                                      context,
-                                                      MaterialPageRoute<void>(
-                                                          builder: (_) =>
-                                                              ChatScreen(
-                                                                  store: store,
-                                                                  chat: chat)));
-                                                }
-                                              },
-                                              child: const Text(
-                                                  'Like back & say hello')))
-                                    ]),
-                                  ])),
-                        ]))),
-        if (!store.live)
-          const Center(child: Eyebrow('Demo likes · UI preview')),
-      ]);
+                                    Portrait(p,
+                                        height: 240, width: double.infinity),
+                                    Padding(
+                                        padding: const EdgeInsets.all(20),
+                                        child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Row(children: [
+                                                Text('${p.name}, ${p.age}',
+                                                    style: Theme.of(context)
+                                                        .textTheme
+                                                        .titleLarge),
+                                                if (p.verified) ...[
+                                                  const SizedBox(width: 7),
+                                                  const Icon(Icons.verified,
+                                                      size: 17,
+                                                      color:
+                                                          EverlaneColors.boost),
+                                                ],
+                                              ]),
+                                              const SizedBox(height: 5),
+                                              Text(
+                                                  _likedWhat(
+                                                      store.likeNotes[p.id]),
+                                                  style: TextStyle(
+                                                      fontSize: 12,
+                                                      color: EverlaneColors
+                                                          .muted)),
+                                              if (_likeQuote(store, p)
+                                                  case final quote?) ...[
+                                                const SizedBox(height: 16),
+                                                Text('“$quote”',
+                                                    style: const TextStyle(
+                                                        fontSize: 20,
+                                                        height: 1.45)),
+                                              ],
+                                              const SizedBox(height: 20),
+                                              Row(children: [
+                                                RoundButton(
+                                                    icon: Icons.close,
+                                                    label:
+                                                        'Remove ${p.name}’s like',
+                                                    onTap: () =>
+                                                        store.removeLike(p)),
+                                                const SizedBox(width: 12),
+                                                Expanded(
+                                                    child: FilledButton(
+                                                        onPressed: () async {
+                                                          final chat =
+                                                              store.match(p);
+                                                          final openChat = await Navigator.push<
+                                                                  bool>(
+                                                              context,
+                                                              PageRouteBuilder<
+                                                                      bool>(
+                                                                  transitionDuration:
+                                                                      const Duration(
+                                                                          milliseconds:
+                                                                              420),
+                                                                  pageBuilder: (_,
+                                                                          __,
+                                                                          ___) =>
+                                                                      MatchCelebration(
+                                                                          store:
+                                                                              store,
+                                                                          person:
+                                                                              p),
+                                                                  transitionsBuilder: (context,
+                                                                          animation,
+                                                                          _,
+                                                                          child) =>
+                                                                      FadeTransition(
+                                                                          opacity:
+                                                                              animation,
+                                                                          child: child)));
+                                                          if (openChat ==
+                                                                  true &&
+                                                              context.mounted) {
+                                                            Navigator.push(
+                                                                context,
+                                                                MaterialPageRoute<
+                                                                        void>(
+                                                                    builder: (_) => ChatScreen(
+                                                                        store:
+                                                                            store,
+                                                                        chat:
+                                                                            chat)));
+                                                          }
+                                                        },
+                                                        child: const Text(
+                                                            'Like back & say hello')))
+                                              ]),
+                                            ])),
+                                  ])))),
+              ]),
+            if (!store.live)
+              const Center(child: Eyebrow('Demo likes · UI preview')),
+          ]);
+        });
 }
 
-class MessagesScreen extends StatelessWidget {
+class MessagesScreen extends StatefulWidget {
   const MessagesScreen({super.key, required this.store});
   final PreviewStore store;
   @override
-  Widget build(BuildContext context) =>
-      ListView(padding: const EdgeInsets.all(24), children: [
+  State<MessagesScreen> createState() => _MessagesScreenState();
+}
+
+class _MessagesScreenState extends State<MessagesScreen> {
+  PreviewStore get store => widget.store;
+
+  /// The conversation open beside the list on wide screens.
+  Conversation? open;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, c) {
+        final twoPane = c.maxWidth >= Breakpoints.twoPane;
+        // A conversation that went away (unmatched, deleted) closes.
+        if (open != null && !store.conversations.contains(open)) open = null;
+        if (!twoPane) {
+          return _list(context,
+              centredPadding(c.maxWidth, 640, const EdgeInsets.all(24)),
+              twoPane: false);
+        }
+        // Computers: conversations on the left, the open chat on the right.
+        return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          SizedBox(
+              width: c.maxWidth >= 1200 ? 400 : 340,
+              child: _list(context, const EdgeInsets.fromLTRB(24, 28, 16, 24),
+                  twoPane: true)),
+          VerticalDivider(width: 1, color: EverlaneColors.line),
+          Expanded(
+              child: open == null
+                  ? const EmptyState(
+                      icon: Icons.forum_outlined,
+                      title: 'Pick a conversation.',
+                      detail:
+                          'Choose someone on the left to read and reply to your messages.')
+                  : ChatScreen(
+                      key: ObjectKey(open),
+                      store: store,
+                      chat: open!,
+                      embedded: true)),
+        ]);
+      });
+
+  Widget _list(BuildContext context, EdgeInsets padding,
+          {required bool twoPane}) =>
+      ListView(padding: padding, children: [
         Text('Messages', style: Theme.of(context).textTheme.headlineLarge),
         const SizedBox(height: 28),
         Row(children: [
@@ -1631,7 +1804,8 @@ class MessagesScreen extends StatelessWidget {
           Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: ListTile(
-                contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                contentPadding: EdgeInsets.symmetric(
+                    vertical: 12, horizontal: twoPane ? 12 : 0),
                 leading:
                     Portrait(chat.person, height: 62, width: 62, radius: 31),
                 title: Row(children: [
@@ -1642,9 +1816,10 @@ class MessagesScreen extends StatelessWidget {
                               fontWeight: chat.unread > 0
                                   ? FontWeight.w800
                                   : FontWeight.w600))),
-                  if (chat.person.sample) ...[
-                    const SizedBox(width: 8),
-                    const Flexible(child: SampleBadge()),
+                  if (chat.person.verified) ...[
+                    const SizedBox(width: 5),
+                    const Icon(Icons.verified,
+                        size: 15, color: EverlaneColors.boost),
                   ],
                 ]),
                 subtitle: Text(
@@ -1663,10 +1838,18 @@ class MessagesScreen extends StatelessWidget {
                 trailing: chat.unread > 0
                     ? UnreadBadge(chat.unread)
                     : Icon(Icons.chevron_right, color: EverlaneColors.muted),
-                onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute<void>(
-                        builder: (_) => ChatScreen(store: store, chat: chat))),
+                selected: twoPane && identical(open, chat),
+                selectedTileColor:
+                    EverlaneColors.lavender.withValues(alpha: .12),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18)),
+                onTap: twoPane
+                    ? () => setState(() => open = chat)
+                    : () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                            builder: (_) =>
+                                ChatScreen(store: store, chat: chat))),
               )),
         const SizedBox(height: 30),
         Container(
@@ -1689,9 +1872,16 @@ class MessagesScreen extends StatelessWidget {
 
 class ChatScreen extends StatefulWidget {
   const ChatScreen(
-      {super.key, required this.store, required this.chat, this.draft = ''});
+      {super.key,
+      required this.store,
+      required this.chat,
+      this.draft = '',
+      this.embedded = false});
   final PreviewStore store;
   final Conversation chat;
+
+  /// Shown in the Messages pane on wide screens rather than as its own page.
+  final bool embedded;
 
   /// Prefilled, unsent text, e.g. when messaging a Hangout host.
   final String draft;
@@ -1748,6 +1938,7 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
+            automaticallyImplyLeading: !widget.embedded,
             // Tapping the name or photo opens their profile.
             title: Semantics(
                 button: true,
@@ -1787,16 +1978,15 @@ class _ChatScreenState extends State<ChatScreen> {
         body: SafeArea(
             child: Center(
                 child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 480),
+                    constraints:
+                        BoxConstraints(maxWidth: isWide(context) ? 820 : 480),
                     child: Column(children: [
                       Container(
                           width: double.infinity,
                           padding: const EdgeInsets.all(12),
                           color: EverlaneColors.blush,
                           child: Text(
-                              widget.chat.person.sample
-                                  ? 'Automated profile · Replies are automatic, not from a real person'
-                                  : widget.chat.person.remote
+                              widget.chat.person.remote
                                   ? 'You matched · Be kind, be yourself'
                                   : 'Demo conversation · Messages stay on this device',
                               textAlign: TextAlign.center,
@@ -1831,8 +2021,9 @@ class _ChatScreenState extends State<ChatScreen> {
                                       ? Alignment.centerRight
                                       : Alignment.centerLeft,
                                   child: Container(
-                                      constraints:
-                                          const BoxConstraints(maxWidth: 300),
+                                      constraints: BoxConstraints(
+                                          maxWidth:
+                                              isWide(context) ? 460 : 300),
                                       margin: const EdgeInsets.only(bottom: 12),
                                       padding: const EdgeInsets.fromLTRB(
                                           18, 12, 14, 8),
@@ -1916,42 +2107,39 @@ Future<void> confirmDeleteAccount(
   final confirmed = await showEverlaneSheet<bool>(
       context,
       Builder(
-          builder: (context) => Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Delete your account?',
-                        style: Theme.of(context).textTheme.headlineMedium),
-                    const SizedBox(height: 12),
-                    Text(
-                        signedIn
-                            ? 'This permanently deletes your profile, photos, voice prompt, likes, matches and messages. It can’t be undone.\n\nIf you just need a break, you can take a pause instead and keep your chats.'
-                            : 'You’re in the preview, so there’s no account on our servers. This clears the profile, photos and voice prompt you added on this device and takes you back to the start.',
-                        style: TextStyle(
-                            color: EverlaneColors.muted, height: 1.5)),
-                    const SizedBox(height: 22),
-                    SizedBox(
-                        width: double.infinity,
-                        child: FilledButton(
-                            style: FilledButton.styleFrom(
-                                minimumSize: const Size(0, 52),
-                                backgroundColor: EverlaneColors.like,
-                                foregroundColor: Colors.white,
-                                backgroundBuilder: (context, states, child) =>
-                                    child!),
-                            onPressed: () => Navigator.pop(context, true),
-                            child: Text(
-                                signedIn
-                                    ? 'Delete permanently'
-                                    : 'Clear preview profile',
-                                style:
-                                    TextStyle(fontWeight: FontWeight.w700)))),
-                    const SizedBox(height: 6),
-                    Center(
-                        child: TextButton(
-                            onPressed: () => Navigator.pop(context, false),
-                            child: const Text('Keep my account'))),
-                    const SizedBox(height: 10),
-                  ])));
+          builder: (context) =>
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Delete your account?',
+                    style: Theme.of(context).textTheme.headlineMedium),
+                const SizedBox(height: 12),
+                Text(
+                    signedIn
+                        ? 'This permanently deletes your profile, photos, voice prompt, likes, matches and messages. It can’t be undone.\n\nIf you just need a break, you can take a pause instead and keep your chats.'
+                        : 'You’re in the preview, so there’s no account on our servers. This clears the profile, photos and voice prompt you added on this device and takes you back to the start.',
+                    style: TextStyle(color: EverlaneColors.muted, height: 1.5)),
+                const SizedBox(height: 22),
+                SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                        style: FilledButton.styleFrom(
+                            minimumSize: const Size(0, 52),
+                            backgroundColor: EverlaneColors.like,
+                            foregroundColor: Colors.white,
+                            backgroundBuilder: (context, states, child) =>
+                                child!),
+                        onPressed: () => Navigator.pop(context, true),
+                        child: Text(
+                            signedIn
+                                ? 'Delete permanently'
+                                : 'Clear preview profile',
+                            style: TextStyle(fontWeight: FontWeight.w700)))),
+                const SizedBox(height: 6),
+                Center(
+                    child: TextButton(
+                        onPressed: () => Navigator.pop(context, false),
+                        child: const Text('Keep my account'))),
+                const SizedBox(height: 10),
+              ])));
   if (confirmed != true || !context.mounted) return;
   try {
     await store.deleteAccount();
@@ -2017,11 +2205,25 @@ String _dayLabel(DateTime t) {
   final now = DateTime.now();
   if (_sameDay(t, now)) return 'Today';
   if (_sameDay(t, now.subtract(const Duration(days: 1)))) return 'Yesterday';
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug',
-      'Sep', 'Oct', 'Nov', 'Dec'];
+  const months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec'
+  ];
   const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   final date = '${t.day} ${months[t.month - 1]}';
-  return t.year == now.year ? '${days[t.weekday - 1]}, $date' : '$date ${t.year}';
+  return t.year == now.year
+      ? '${days[t.weekday - 1]}, $date'
+      : '$date ${t.year}';
 }
 
 class ProfileScreen extends StatefulWidget {
@@ -2065,7 +2267,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     final store = widget.store;
     final strength = store.profileCompleteness;
-    return ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 40), children: [
+    final header = <Widget>[
       if (store.adminWarning.isNotEmpty)
         Container(
             margin: const EdgeInsets.only(top: 12),
@@ -2075,29 +2277,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(
                     color: EverlaneColors.star.withValues(alpha: .5))),
-            child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Row(children: [
-                    Icon(Icons.warning_amber_rounded,
-                        color: EverlaneColors.star),
-                    SizedBox(width: 8),
-                    Text('A note from our team',
-                        style: TextStyle(fontWeight: FontWeight.w700)),
-                  ]),
-                  const SizedBox(height: 8),
-                  Text(store.adminWarning, style: const TextStyle(height: 1.5)),
-                  const SizedBox(height: 4),
-                  Text(
-                      'Repeated issues can lead to a suspension. Our community guidelines apply to profiles and messages.',
-                      style: TextStyle(
-                          fontSize: 12, color: EverlaneColors.muted)),
-                  Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(
-                          onPressed: store.acknowledgeWarning,
-                          child: const Text('I understand'))),
-                ])),
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Row(children: [
+                Icon(Icons.warning_amber_rounded, color: EverlaneColors.star),
+                SizedBox(width: 8),
+                Text('A note from our team',
+                    style: TextStyle(fontWeight: FontWeight.w700)),
+              ]),
+              const SizedBox(height: 8),
+              Text(store.adminWarning, style: const TextStyle(height: 1.5)),
+              const SizedBox(height: 4),
+              Text(
+                  'Repeated issues can lead to a suspension. Our community guidelines apply to profiles and messages.',
+                  style: TextStyle(fontSize: 12, color: EverlaneColors.muted)),
+              Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                      onPressed: store.acknowledgeWarning,
+                      child: const Text('I understand'))),
+            ])),
       Align(
           alignment: Alignment.centerRight,
           child: IconButton(
@@ -2177,7 +2376,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     size: 16, color: EverlaneColors.muted),
                 const SizedBox(width: 5),
                 Text(store.myJob,
-                    style: TextStyle(color: EverlaneColors.muted, fontSize: 14)),
+                    style:
+                        TextStyle(color: EverlaneColors.muted, fontSize: 14)),
               ]),
             if (store.myCity.isNotEmpty)
               Row(mainAxisSize: MainAxisSize.min, children: [
@@ -2185,7 +2385,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     size: 16, color: EverlaneColors.muted),
                 const SizedBox(width: 5),
                 Text(store.myCity,
-                    style: TextStyle(color: EverlaneColors.muted, fontSize: 14)),
+                    style:
+                        TextStyle(color: EverlaneColors.muted, fontSize: 14)),
               ]),
           ])),
       const SizedBox(height: 18),
@@ -2195,7 +2396,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: Column(children: [
                 Row(children: [
                   Text('Profile strength',
-                      style: TextStyle(fontSize: 13, color: EverlaneColors.muted)),
+                      style:
+                          TextStyle(fontSize: 13, color: EverlaneColors.muted)),
                   const Spacer(),
                   Text('$strength%',
                       style: const TextStyle(
@@ -2216,30 +2418,35 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 borderRadius: BorderRadius.circular(8))))),
               ]))),
       const SizedBox(height: 18),
-      Wrap(alignment: WrapAlignment.center, spacing: 10, runSpacing: 10, children: [
-        if (store.myVerified || store.settings.selfieVerification)
-          _pill(
-              icon: store.myVerified
-                  ? Icons.verified_rounded
-                  : store.verificationStatus == 'pending'
-                      ? Icons.hourglass_top_rounded
-                      : Icons.verified_outlined,
-              label: store.myVerified
-                  ? 'Verified'
-                  : switch (store.verificationStatus) {
-                      'pending' => 'Verification pending',
-                      'rejected' => 'Verify again',
-                      _ => 'Get verified',
-                    },
-              color: store.myVerified ? const Color(0xFF60A5FA) : null,
-              onTap: store.myVerified || store.verificationStatus == 'pending'
-                  ? null
-                  : () => verifyMe(context, store)),
-        _pill(
-            icon: Icons.visibility_outlined,
-            label: 'Preview',
-            onTap: () => previewMyProfile(context, store)),
-      ]),
+      Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            if (store.myVerified || store.settings.selfieVerification)
+              _pill(
+                  icon: store.myVerified
+                      ? Icons.verified_rounded
+                      : store.verificationStatus == 'pending'
+                          ? Icons.hourglass_top_rounded
+                          : Icons.verified_outlined,
+                  label: store.myVerified
+                      ? 'Verified'
+                      : switch (store.verificationStatus) {
+                          'pending' => 'Verification pending',
+                          'rejected' => 'Verify again',
+                          _ => 'Get verified',
+                        },
+                  color: store.myVerified ? const Color(0xFF60A5FA) : null,
+                  onTap:
+                      store.myVerified || store.verificationStatus == 'pending'
+                          ? null
+                          : () => verifyMe(context, store)),
+            _pill(
+                icon: Icons.visibility_outlined,
+                label: 'Preview',
+                onTap: () => previewMyProfile(context, store)),
+          ]),
       const SizedBox(height: 22),
       Row(children: [
         Expanded(
@@ -2254,6 +2461,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
         Expanded(child: _StatTile(value: store.plan.title, label: 'Plan')),
       ]),
       const SizedBox(height: 18),
+    ];
+    final sections = <Widget>[
       _ProfileSection(
           title: 'Photos',
           subtitle:
@@ -2261,7 +2470,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
           children: [
             LayoutBuilder(builder: (context, c) {
               const gap = 10.0;
-              final w = (c.maxWidth - gap * 2) / 3;
+              // Four across when there's room, so the slots stay photo-sized.
+              final cols = c.maxWidth > 560 ? 4 : 3;
+              final w = (c.maxWidth - gap * (cols - 1)) / cols;
               return Wrap(spacing: gap, runSpacing: gap, children: [
                 for (var i = 0; i < PreviewStore.maxPhotos; i++)
                   SizedBox(
@@ -2271,9 +2482,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ? _PhotoSlot(
                               bytes: store.myPhotos[i],
                               isMain: i == 0,
-                              onSetMain: i == 0
-                                  ? null
-                                  : () => store.setMainPhoto(i),
+                              onSetMain:
+                                  i == 0 ? null : () => store.setMainPhoto(i),
                               onRemove: () => store.removePhoto(i))
                           : _EmptyPhotoSlot(
                               busy: picking && i == store.myPhotos.length,
@@ -2348,7 +2558,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ]),
             const SizedBox(height: 18),
             Row(children: [
-              Icon(Icons.favorite_rounded, size: 16, color: EverlaneColors.like),
+              Icon(Icons.favorite_rounded,
+                  size: 16, color: EverlaneColors.like),
               const SizedBox(width: 6),
               Expanded(
                   child: Text('Looking for: ${store.myLookingFor}',
@@ -2379,8 +2590,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
             SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Show when I’m online'),
-                subtitle: Text('Others see “Online” or “Recently online” on your card',
-                    style: TextStyle(fontSize: 12, color: EverlaneColors.muted)),
+                subtitle: Text(
+                    'Others see “Online” or “Recently online” on your card',
+                    style:
+                        TextStyle(fontSize: 12, color: EverlaneColors.muted)),
                 value: store.showOnline,
                 onChanged: store.setShowOnline),
             const Divider(height: 1),
@@ -2388,7 +2601,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Invisible mode'),
                 subtitle: Text('Only people you like can see you',
-                    style: TextStyle(fontSize: 12, color: EverlaneColors.muted)),
+                    style:
+                        TextStyle(fontSize: 12, color: EverlaneColors.muted)),
                 value: store.invisible,
                 onChanged: (value) {
                   store.invisible = value;
@@ -2399,7 +2613,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Take a pause'),
                 subtitle: Text('Keep your chats. Take some time.',
-                    style: TextStyle(fontSize: 12, color: EverlaneColors.muted)),
+                    style:
+                        TextStyle(fontSize: 12, color: EverlaneColors.muted)),
                 value: store.paused,
                 onChanged: (value) {
                   store.paused = value;
@@ -2410,86 +2625,89 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 contentPadding: EdgeInsets.zero,
                 title: const Text('A safer space'),
                 subtitle: Text('Tips for meeting safely',
-                    style: TextStyle(fontSize: 12, color: EverlaneColors.muted)),
+                    style:
+                        TextStyle(fontSize: 12, color: EverlaneColors.muted)),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => showEverlaneSheet(
                     context,
-                    Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('Your comfort comes first.',
-                          style: Theme.of(context).textTheme.headlineMedium),
-                      const SizedBox(height: 18),
-                      const Text(
-                          'Meet in a public place. Let someone you trust know your plans. Keep personal and financial information private.\n\nYou can report or block a profile from its menu, or find safety options at the top of a conversation.'),
-                      const SizedBox(height: 20)
-                    ]))),
+                    Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Your comfort comes first.',
+                              style:
+                                  Theme.of(context).textTheme.headlineMedium),
+                          const SizedBox(height: 18),
+                          const Text(
+                              'Meet in a public place. Let someone you trust know your plans. Keep personal and financial information private.\n\nYou can report or block a profile from its menu, or find safety options at the top of a conversation.'),
+                          const SizedBox(height: 20)
+                        ]))),
           ]),
       _ProfileSection(
-            title: 'Account',
-            icon: Icons.person_outline_rounded,
-            iconColor: EverlaneColors.lavender,
-            subtitle: store.signedIn
-                ? store.accountEmail
-                : 'Preview · not signed in',
-            children: [
-              if (store.syncError != null) ...[
-                Row(children: [
-                  const Icon(Icons.cloud_off_rounded,
-                      size: 18, color: EverlaneColors.like),
-                  const SizedBox(width: 8),
-                  Expanded(
-                      child: Text(store.syncError!,
-                          style: const TextStyle(
-                              fontSize: 13, color: EverlaneColors.like))),
-                ]),
-                const SizedBox(height: 8),
-              ],
-              ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.privacy_tip_outlined),
-                  title: const Text('Privacy Policy'),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => openPrivacyPolicy(context)),
-              const Divider(height: 1),
-              ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.description_outlined),
-                  title: const Text('Terms & Conditions'),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => openTerms(context)),
-              const Divider(height: 1),
-              ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.handshake_outlined),
-                  title: const Text('Community guidelines'),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => openGuidelines(context)),
-              const Divider(height: 1),
-              ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.logout_rounded),
-                  title: const Text('Log out'),
-                  subtitle: Text(
-                      store.signedIn
-                          ? 'Your profile stays saved to your account'
-                          : 'Leave the preview and go back to the welcome screen',
-                      style:
-                          TextStyle(fontSize: 12, color: EverlaneColors.muted)),
-                  onTap: () => store.logOut()),
-              const Divider(height: 1),
-              ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.delete_outline_rounded,
-                      color: EverlaneColors.like),
-                  title: const Text('Delete account',
-                      style: TextStyle(color: EverlaneColors.like)),
-                  subtitle: Text(
-                      store.signedIn
-                          ? 'Permanently remove your profile, photos and chats'
-                          : 'Clear your preview profile from this device',
-                      style:
-                          TextStyle(fontSize: 12, color: EverlaneColors.muted)),
-                  onTap: () => confirmDeleteAccount(context, store)),
-            ]),
+          title: 'Account',
+          icon: Icons.person_outline_rounded,
+          iconColor: EverlaneColors.lavender,
+          subtitle:
+              store.signedIn ? store.accountEmail : 'Preview · not signed in',
+          children: [
+            if (store.syncError != null) ...[
+              Row(children: [
+                const Icon(Icons.cloud_off_rounded,
+                    size: 18, color: EverlaneColors.like),
+                const SizedBox(width: 8),
+                Expanded(
+                    child: Text(store.syncError!,
+                        style: const TextStyle(
+                            fontSize: 13, color: EverlaneColors.like))),
+              ]),
+              const SizedBox(height: 8),
+            ],
+            ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.privacy_tip_outlined),
+                title: const Text('Privacy Policy'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => openPrivacyPolicy(context)),
+            const Divider(height: 1),
+            ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.description_outlined),
+                title: const Text('Terms & Conditions'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => openTerms(context)),
+            const Divider(height: 1),
+            ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.handshake_outlined),
+                title: const Text('Community guidelines'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => openGuidelines(context)),
+            const Divider(height: 1),
+            ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.logout_rounded),
+                title: const Text('Log out'),
+                subtitle: Text(
+                    store.signedIn
+                        ? 'Your profile stays saved to your account'
+                        : 'Leave the preview and go back to the welcome screen',
+                    style:
+                        TextStyle(fontSize: 12, color: EverlaneColors.muted)),
+                onTap: () => store.logOut()),
+            const Divider(height: 1),
+            ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.delete_outline_rounded,
+                    color: EverlaneColors.like),
+                title: const Text('Delete account',
+                    style: TextStyle(color: EverlaneColors.like)),
+                subtitle: Text(
+                    store.signedIn
+                        ? 'Permanently remove your profile, photos and chats'
+                        : 'Clear your preview profile from this device',
+                    style:
+                        TextStyle(fontSize: 12, color: EverlaneColors.muted)),
+                onTap: () => confirmDeleteAccount(context, store)),
+          ]),
       _ProfileSection(
           title: 'Preferences',
           icon: Icons.tune_rounded,
@@ -2499,7 +2717,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Dating preferences'),
                 subtitle: Text('Age, distance and who you see',
-                    style: TextStyle(fontSize: 12, color: EverlaneColors.muted)),
+                    style:
+                        TextStyle(fontSize: 12, color: EverlaneColors.muted)),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => showFilters(context, store)),
             const Divider(height: 1),
@@ -2507,7 +2726,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Notifications'),
                 subtitle: Text('Preview preference only',
-                    style: TextStyle(fontSize: 12, color: EverlaneColors.muted)),
+                    style:
+                        TextStyle(fontSize: 12, color: EverlaneColors.muted)),
                 value: store.notifications,
                 onChanged: (value) {
                   store.notifications = value;
@@ -2518,7 +2738,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Dark mode'),
                 subtitle: Text('Easier on the eyes at night',
-                    style: TextStyle(fontSize: 12, color: EverlaneColors.muted)),
+                    style:
+                        TextStyle(fontSize: 12, color: EverlaneColors.muted)),
                 value: store.darkMode,
                 onChanged: (value) {
                   store.darkMode = value;
@@ -2529,7 +2750,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Download my data'),
                 subtitle: Text('Get a copy of what we hold about you',
-                    style: TextStyle(fontSize: 12, color: EverlaneColors.muted)),
+                    style:
+                        TextStyle(fontSize: 12, color: EverlaneColors.muted)),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => openYourData(context, store)),
             const Divider(height: 1),
@@ -2537,14 +2759,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Request account deletion review'),
                 subtitle: Text('Our team reviews and removes your data',
-                    style: TextStyle(fontSize: 12, color: EverlaneColors.muted)),
+                    style:
+                        TextStyle(fontSize: 12, color: EverlaneColors.muted)),
                 trailing: const Icon(Icons.chevron_right),
-                onTap: () => openYourData(context, store)),            const Divider(height: 1),
+                onTap: () => openYourData(context, store)),
+            const Divider(height: 1),
             ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Help & support'),
                 subtitle: Text('Answers, contact us and your requests',
-                    style: TextStyle(fontSize: 12, color: EverlaneColors.muted)),
+                    style:
+                        TextStyle(fontSize: 12, color: EverlaneColors.muted)),
                 trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                   if (store.unreadTickets > 0)
                     const Badge(
@@ -2555,7 +2780,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ]),
       const SizedBox(height: 12),
       const Center(
-          child: Icon(Icons.favorite_rounded, size: 24, color: EverlaneColors.like)),
+          child: Icon(Icons.favorite_rounded,
+              size: 24, color: EverlaneColors.like)),
       const SizedBox(height: 8),
       Center(
           child: Text('Made for something real.',
@@ -2567,7 +2793,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
       Center(
           child: Text('Everlane · UI preview 0.1',
               style: TextStyle(fontSize: 10, color: EverlaneColors.muted))),
-    ]);
+    ];
+    return LayoutBuilder(builder: (context, c) {
+      if (c.maxWidth >= 980) {
+        // Computers: who you are on the left, the settings cards on the
+        // right, each scrolling on its own.
+        final pad = centredPadding(
+            c.maxWidth, 1240, const EdgeInsets.symmetric(horizontal: 32));
+        return Padding(
+            padding: EdgeInsets.only(left: pad.left, right: pad.right),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              SizedBox(
+                  width: 380,
+                  child: ListView(
+                      padding: const EdgeInsets.only(top: 16, bottom: 40),
+                      children: header)),
+              const SizedBox(width: 36),
+              Expanded(
+                  child: ListView(
+                      padding: const EdgeInsets.only(top: 28, bottom: 40),
+                      children: sections)),
+            ]));
+      }
+      return ListView(
+          padding: centredPadding(
+              c.maxWidth, 720, const EdgeInsets.fromLTRB(20, 0, 20, 40)),
+          children: [...header, ...sections]);
+    });
   }
 }
 
@@ -2601,28 +2853,32 @@ class _ProfileSection extends StatelessWidget {
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-        Row(children: [
-          if (icon != null) ...[
-            Icon(icon, size: 22, color: iconColor ?? EverlaneColors.lavender),
-            const SizedBox(width: 10),
-          ],
-          Expanded(
-              child: Text(title,
-                  style: EverlaneFonts.playfair(
-                      size: 23,
-                      weight: FontWeight.w600,
-                      color: EverlaneColors.plum))),
-          if (trailing != null) trailing!,
-        ]),
-        if (subtitle != null) ...[
-          const SizedBox(height: 6),
-          Text(subtitle!,
-              style: TextStyle(
-                  fontSize: 13.5, height: 1.45, color: EverlaneColors.muted)),
-        ],
-        const SizedBox(height: 14),
-        ...children,
-      ]))));
+                    Row(children: [
+                      if (icon != null) ...[
+                        Icon(icon,
+                            size: 22,
+                            color: iconColor ?? EverlaneColors.lavender),
+                        const SizedBox(width: 10),
+                      ],
+                      Expanded(
+                          child: Text(title,
+                              style: EverlaneFonts.playfair(
+                                  size: 23,
+                                  weight: FontWeight.w600,
+                                  color: EverlaneColors.plum))),
+                      if (trailing != null) trailing!,
+                    ]),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: 6),
+                      Text(subtitle!,
+                          style: TextStyle(
+                              fontSize: 13.5,
+                              height: 1.45,
+                              color: EverlaneColors.muted)),
+                    ],
+                    const SizedBox(height: 14),
+                    ...children,
+                  ]))));
 }
 
 /// A filled slot in the profile photo grid.
@@ -2704,7 +2960,8 @@ class _EmptyPhotoSlot extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => CustomPaint(
-      painter: _DashedRRectPainter(color: EverlaneColors.muted.withValues(alpha: .5)),
+      painter: _DashedRRectPainter(
+          color: EverlaneColors.muted.withValues(alpha: .5)),
       child: Material(
           color: EverlaneColors.paper.withValues(alpha: .4),
           borderRadius: BorderRadius.circular(18),
@@ -2786,7 +3043,8 @@ class _StatTile extends StatelessWidget {
         Text(value,
             style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
         const SizedBox(height: 2),
-        Text(label, style: TextStyle(fontSize: 11, color: EverlaneColors.muted)),
+        Text(label,
+            style: TextStyle(fontSize: 11, color: EverlaneColors.muted)),
       ]));
 }
 
@@ -2826,7 +3084,8 @@ Future<void> previewMyProfile(BuildContext context, PreviewStore store) =>
                   style: TextStyle(fontSize: 12, color: EverlaneColors.muted)),
               const SizedBox(width: 14),
             ],
-            const Icon(Icons.favorite_rounded, size: 14, color: EverlaneColors.like),
+            const Icon(Icons.favorite_rounded,
+                size: 14, color: EverlaneColors.like),
             const SizedBox(width: 4),
             Text(store.myLookingFor, style: const TextStyle(fontSize: 12)),
           ]),
@@ -2909,7 +3168,8 @@ Future<void> verifyMe(BuildContext context, PreviewStore store) async {
   final start = await showEverlaneSheet<bool>(
       context,
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Verify your profile', style: Theme.of(context).textTheme.headlineMedium),
+        Text('Verify your profile',
+            style: Theme.of(context).textTheme.headlineMedium),
         const SizedBox(height: 14),
         if (store.verificationStatus == 'rejected') ...[
           Text(
@@ -2923,8 +3183,10 @@ Future<void> verifyMe(BuildContext context, PreviewStore store) async {
             'Take a quick live selfie and blink when we ask. Our team compares it with your profile photos, and once it matches you get the blue badge.',
             style: TextStyle(color: EverlaneColors.muted, height: 1.5)),
         const SizedBox(height: 10),
-        Text('Your selfie is only used for this check and is never shown on your profile.',
-            style: TextStyle(color: EverlaneColors.muted, fontSize: 12, height: 1.5)),
+        Text(
+            'Your selfie is only used for this check and is never shown on your profile.',
+            style: TextStyle(
+                color: EverlaneColors.muted, fontSize: 12, height: 1.5)),
         const SizedBox(height: 20),
         FilledButton.icon(
             onPressed: () => Navigator.pop(context, true),
@@ -3057,7 +3319,8 @@ class _EditProfileFormState extends State<_EditProfileForm> {
     return Form(
         key: key,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Edit profile', style: Theme.of(context).textTheme.headlineMedium),
+          Text('Edit profile',
+              style: Theme.of(context).textTheme.headlineMedium),
           const SizedBox(height: 20),
           const Text('Photos', style: TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
@@ -3093,7 +3356,9 @@ class _EditProfileFormState extends State<_EditProfileForm> {
               decoration: const InputDecoration(labelText: 'Age'),
               validator: (v) {
                 final n = int.tryParse((v ?? '').trim());
-                return n == null || n < 18 ? 'Enter an age of 18 or over' : null;
+                return n == null || n < 18
+                    ? 'Enter an age of 18 or over'
+                    : null;
               }),
           const SizedBox(height: 12),
           TextFormField(
@@ -3110,9 +3375,11 @@ class _EditProfileFormState extends State<_EditProfileForm> {
               maxLength: 200,
               maxLines: 3,
               decoration: const InputDecoration(
-                  labelText: 'About you', hintText: 'Share what makes you, you')),
+                  labelText: 'About you',
+                  hintText: 'Share what makes you, you')),
           const SizedBox(height: 18),
-          const Text('Looking for', style: TextStyle(fontWeight: FontWeight.w700)),
+          const Text('Looking for',
+              style: TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 10),
           Wrap(spacing: 8, runSpacing: 8, children: [
             for (final option in PreviewStore.lookingForOptions)
@@ -3133,13 +3400,25 @@ class _EditProfileFormState extends State<_EditProfileForm> {
                   onSelected: (_) => setState(() => lookingFor = option)),
           ]),
           for (final (title, options, value, set) in [
-            ('Drinking', Lifestyle.drinking, drinking,
-                (String v) => drinking = v),
+            (
+              'Drinking',
+              Lifestyle.drinking,
+              drinking,
+              (String v) => drinking = v
+            ),
             ('Smoking', Lifestyle.smoking, smoking, (String v) => smoking = v),
-            ('Education', Lifestyle.education, education,
-                (String v) => education = v),
-            ('Family plans', Lifestyle.familyPlans, familyPlans,
-                (String v) => familyPlans = v),
+            (
+              'Education',
+              Lifestyle.education,
+              education,
+              (String v) => education = v
+            ),
+            (
+              'Family plans',
+              Lifestyle.familyPlans,
+              familyPlans,
+              (String v) => familyPlans = v
+            ),
           ]) ...[
             const SizedBox(height: 18),
             Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -3204,7 +3483,10 @@ class _EditProfileFormState extends State<_EditProfileForm> {
               items: [
                 // The member's current prompt stays selectable even if an
                 // admin has since retired it.
-                for (final option in {...PreviewStore.promptOptions, promptLabel})
+                for (final option in {
+                  ...PreviewStore.promptOptions,
+                  promptLabel
+                })
                   DropdownMenuItem(value: option, child: Text(option)),
               ],
               onChanged: (v) => setState(() => promptLabel = v ?? promptLabel)),
@@ -3231,7 +3513,8 @@ class _EditProfileFormState extends State<_EditProfileForm> {
             Expanded(
                 child: OutlinedButton(
                     onPressed: () => save(post: false),
-                    style: OutlinedButton.styleFrom(minimumSize: const Size(0, 52)),
+                    style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 52)),
                     child: const Text('Save draft'))),
             const SizedBox(width: 12),
             Expanded(
@@ -3512,72 +3795,67 @@ class _MembershipScreenState extends State<MembershipScreen> {
               ? _currentPlan(context)
               : _allPlans(context)));
 
-  Widget _currentPlan(BuildContext context) => ListView(
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
-          children: [
-            Text('Your membership',
-                style: Theme.of(context).textTheme.headlineLarge),
-            const SizedBox(height: 10),
-            Text('Here’s what your ${store.plan.title} plan includes.',
-                style: TextStyle(color: EverlaneColors.muted, height: 1.5)),
-            const SizedBox(height: 24),
-            _PlanCard(plan: store.plan, current: true, onChoose: () {}),
-            const SizedBox(height: 8),
-            Center(
-                child: TextButton(
-                    onPressed: () => setState(() => browsing = true),
-                    child: const Text('Change plan'))),
-            const SizedBox(height: 16),
-            UpiPaymentsSection(payments: store.upiPayments),
-          ]);
+  Widget _currentPlan(BuildContext context) =>
+      ListView(padding: const EdgeInsets.fromLTRB(24, 8, 24, 32), children: [
+        Text('Your membership',
+            style: Theme.of(context).textTheme.headlineLarge),
+        const SizedBox(height: 10),
+        Text('Here’s what your ${store.plan.title} plan includes.',
+            style: TextStyle(color: EverlaneColors.muted, height: 1.5)),
+        const SizedBox(height: 24),
+        _PlanCard(plan: store.plan, current: true, onChoose: () {}),
+        const SizedBox(height: 8),
+        Center(
+            child: TextButton(
+                onPressed: () => setState(() => browsing = true),
+                child: const Text('Change plan'))),
+        const SizedBox(height: 16),
+        UpiPaymentsSection(payments: store.upiPayments),
+      ]);
 
-  Widget _allPlans(BuildContext context) => ListView(
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
-              children: [
-                Text('Find your person, faster.',
-                    style: Theme.of(context).textTheme.headlineLarge),
-                const SizedBox(height: 10),
-                Text(
-                    'Blocking, reporting, privacy controls and account deletion are free on every plan. Paid plans add convenience and discovery; none can promise a match.',
-                    style: TextStyle(color: EverlaneColors.muted, height: 1.5)),
-                const SizedBox(height: 24),
-                UpiPaymentsSection(payments: store.upiPayments),
-                for (final plan in Plan.values)
-                  Padding(
-                      padding: const EdgeInsets.only(bottom: 16),
-                      child: _PlanCard(
-                          plan: plan,
-                          current: store.plan == plan,
-                          // A paid plan runs until it ends.
-                          lockedNote: store.planPaid &&
-                                  !plan.atLeast(store.plan)
-                              ? (store.planUntil == null
-                                  ? 'Your ${store.plan.title} plan is active'
-                                  : 'Your ${store.plan.title} plan runs until ${shortDate(store.planUntil)}')
-                              : plan != Plan.free && purchasesOff
-                                  ? 'Not available in the app'
-                                  : null,
-                          onChoose: () => choose(context, plan))),
-                if (purchasesOff)
-                  const SizedBox.shrink()
-                else if (store.upiCheckout) ...[
-                  const Center(child: Eyebrow('Pay with any UPI app')),
-                  const SizedBox(height: 8),
-                  Text(
-                      'We verify every payment by hand, usually within a few hours. Your plan turns on once it’s verified.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          fontSize: 11, color: EverlaneColors.muted)),
-                ] else ...[
-                  const Center(child: Eyebrow('Preview · no payment is taken')),
-                  const SizedBox(height: 8),
-                  Text(
-                      'Prices are test prices for launch. Before purchase you’ll see the renewal period, total charge and how to cancel.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          fontSize: 11, color: EverlaneColors.muted)),
-                ],
-              ]);
+  Widget _allPlans(BuildContext context) =>
+      ListView(padding: const EdgeInsets.fromLTRB(24, 8, 24, 32), children: [
+        Text('Find your person, faster.',
+            style: Theme.of(context).textTheme.headlineLarge),
+        const SizedBox(height: 10),
+        Text(
+            'Blocking, reporting, privacy controls and account deletion are free on every plan. Paid plans add convenience and discovery; none can promise a match.',
+            style: TextStyle(color: EverlaneColors.muted, height: 1.5)),
+        const SizedBox(height: 24),
+        UpiPaymentsSection(payments: store.upiPayments),
+        for (final plan in Plan.values)
+          Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: _PlanCard(
+                  plan: plan,
+                  current: store.plan == plan,
+                  // A paid plan runs until it ends.
+                  lockedNote: store.planPaid && !plan.atLeast(store.plan)
+                      ? (store.planUntil == null
+                          ? 'Your ${store.plan.title} plan is active'
+                          : 'Your ${store.plan.title} plan runs until ${shortDate(store.planUntil)}')
+                      : plan != Plan.free && purchasesOff
+                          ? 'Not available in the app'
+                          : null,
+                  onChoose: () => choose(context, plan))),
+        if (purchasesOff)
+          const SizedBox.shrink()
+        else if (store.upiCheckout) ...[
+          const Center(child: Eyebrow('Pay with any UPI app')),
+          const SizedBox(height: 8),
+          Text(
+              'We verify every payment by hand, usually within a few hours. Your plan turns on once it’s verified.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 11, color: EverlaneColors.muted)),
+        ] else ...[
+          const Center(child: Eyebrow('Preview · no payment is taken')),
+          const SizedBox(height: 8),
+          Text(
+              'Prices are test prices for launch. Before purchase you’ll see the renewal period, total charge and how to cancel.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 11, color: EverlaneColors.muted)),
+        ],
+      ]);
 }
 
 class _PlanCard extends StatelessWidget {
@@ -3671,12 +3949,12 @@ class _PlanCard extends StatelessWidget {
                             borderRadius: BorderRadius.circular(16))),
                     child: Text(lockedNote!, textAlign: TextAlign.center))
                 : FilledButton(
-                onPressed: onChoose,
-                style: plan == Plan.free
-                    ? null
-                    : FilledButton.styleFrom(
-                        backgroundColor: EverlaneColors.like),
-                child: Text('Choose ${plan.title}')),
+                    onPressed: onChoose,
+                    style: plan == Plan.free
+                        ? null
+                        : FilledButton.styleFrom(
+                            backgroundColor: EverlaneColors.like),
+                    child: Text('Choose ${plan.title}')),
         if (plan != Plan.free) ...[
           const SizedBox(height: 8),
           Text(
@@ -4005,56 +4283,19 @@ String? _likeQuote(PreviewStore store, Person p) {
       : 'I know just the place. Coffee and a bookstore sounds like a pretty perfect start.';
 }
 
-/// The "Sample profile" label on admin-made bot profiles.
+/// The "Sample profile" label on admin-made bot profiles (hidden in UI).
 class SampleBadge extends StatelessWidget {
   const SampleBadge({super.key, this.onPhoto = false});
 
   /// Over a photo it's a dark glass pill; elsewhere a tinted chip.
   final bool onPhoto;
   @override
-  Widget build(BuildContext context) => Tooltip(
-      message: 'An automated profile, not a real person',
-      child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-          decoration: BoxDecoration(
-              color: onPhoto
-                  ? Colors.black.withValues(alpha: .5)
-                  : EverlaneColors.star.withValues(alpha: .16),
-              border: Border.all(
-                  color: EverlaneColors.star.withValues(alpha: onPhoto ? .7 : .4)),
-              borderRadius: BorderRadius.circular(30)),
-          child: const Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.info_outline_rounded,
-                size: 14, color: EverlaneColors.star),
-            SizedBox(width: 6),
-            Flexible(
-                child: Text('Automated profile',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                        color: EverlaneColors.star))),
-          ])));
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }
 
-/// Explains a sample profile at the top of its details page.
+/// Explains a sample profile at the top of its details page (hidden in UI).
 class SampleNotice extends StatelessWidget {
   const SampleNotice({super.key});
   @override
-  Widget build(BuildContext context) => Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-          color: EverlaneColors.star.withValues(alpha: .12),
-          border: Border.all(color: EverlaneColors.star.withValues(alpha: .35)),
-          borderRadius: BorderRadius.circular(16)),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Icon(Icons.info_outline_rounded,
-            size: 20, color: EverlaneColors.star),
-        const SizedBox(width: 10),
-        Expanded(
-            child: Text(
-                'This is an automated profile run by Everlane, not a real person. It shows how Everlane works while more members join. Its chat replies are automatic, and it never meets anyone or asks for money.',
-                style: TextStyle(height: 1.45, color: EverlaneColors.body))),
-      ]));
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }
