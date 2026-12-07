@@ -1192,7 +1192,7 @@ class PreviewStore extends ChangeNotifier {
           verifiedOnly: canFilterVerified && loaded.verifiedOnly,
           intents: canFilterIntentions ? loaded.intents : const {});
       notifyListeners();
-      if (refetch && members.isNotEmpty) refreshMembers().ignore();
+      if (refetch) refreshMembers().ignore();
     } catch (_) {
       // Defaults, then.
     }
@@ -1593,7 +1593,10 @@ class PreviewStore extends ChangeNotifier {
     passed.add(p.id);
     passHistory.add(p.id);
     notifyListeners();
-    if (p.remote) _remote((b) => b.pass(p.id));
+    if (p.remote) {
+      _remote((b) => b.pass(p.id));
+      if (discover.length <= 5) refreshMembers().ignore();
+    }
   }
 
   /// Brings back the last profile passed on and returns it, or null.
@@ -1620,6 +1623,7 @@ class PreviewStore extends ChangeNotifier {
           await b.like(p.id, target: target, comment: comment.trim());
       if (matchId != null) _addMatch(p, matchId, celebrate: true);
     });
+    if (discover.length <= 5) refreshMembers().ignore();
   }
 
   /// Messages sent from the Discover card. They reach the other person in
@@ -1808,7 +1812,13 @@ class PreviewStore extends ChangeNotifier {
     if (b == null || !b.signedIn) return;
     try {
       await _loadSampleIds(b);
-      final rows = await b.discover(maxKm: _maxKm);
+      var rows = await b.discover(maxKm: _maxKm);
+      if (rows.isEmpty && _maxKm != null && filters.activeCount == 0) {
+        rows = await b.discover(maxKm: null);
+        if (rows.isNotEmpty) {
+          filters = filters.copyWith(strictDistance: false);
+        }
+      }
       members
         ..clear()
         ..addAll(rows
@@ -1827,12 +1837,20 @@ class PreviewStore extends ChangeNotifier {
     final b = backend;
     if (b == null || !b.signedIn) return;
     final me = b.user!.id;
+    await loadFilters();
     await _loadSampleIds(b);
     final results = await Future.wait(
         [b.discover(maxKm: _maxKm), b.likesReceived(), b.myMatches()]);
     Person card(Map<String, dynamic> r) => Person.fromCard(r, b.photoUrl, voiceUrl: b.voiceUrl);
+    var discoverRows = results[0];
+    if (discoverRows.isEmpty && _maxKm != null && filters.activeCount == 0) {
+      discoverRows = await b.discover(maxKm: null);
+      if (discoverRows.isNotEmpty) {
+        filters = filters.copyWith(strictDistance: false);
+      }
+    }
     _clearCommunity();
-    members.addAll(results[0].map(card));
+    members.addAll(discoverRows.map(card));
     for (final r in results[1]) {
       final p = card(r);
       incoming.add(p);
