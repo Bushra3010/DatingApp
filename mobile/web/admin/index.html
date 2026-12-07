@@ -102,24 +102,49 @@ try { const t = localStorage.getItem('everlane-admin-theme'); if (t === 'light' 
                 padding: 26px 22px; box-shadow: var(--sh); }
   .login-card .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 
-  /* Shell */
-  #app { max-width: 1180px; margin: 0 auto; padding: 12px 16px 70px; padding-top: max(12px, env(safe-area-inset-top)); }
-  header.top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
-  .who { font-size: 12.5px; color: var(--mute); overflow-wrap: anywhere; }
-  .nav { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; }
-  .nav button { flex: none; border: 1px solid var(--line); background: var(--surf); color: var(--mute); border-radius: 12px;
-                padding: 9px 14px; font: 600 13.5px Inter, system-ui, sans-serif; cursor: pointer; }
-  .nav button:hover { color: var(--ink); }
-  .nav button.on { background: linear-gradient(90deg, var(--acc), var(--acc2)); color: #fff; border-color: transparent; }
+  /* Shell: Desktop Sidebar + Mobile Drawer */
+  #app { display: flex; min-height: 100vh; max-width: 1440px; margin: 0 auto; }
+  .sidebar { width: 252px; flex: none; background: var(--surf); border-right: 1px solid var(--line);
+             display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; z-index: 45;
+             padding: 16px 12px; overflow-y: auto; }
+  .sidebar-head { display: flex; align-items: center; justify-content: space-between; padding: 2px 6px 14px; border-bottom: 1px solid var(--line); margin-bottom: 10px; }
+  .sidebar-close { display: none; border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 10px; padding: 4px 10px; font-weight: 700; cursor: pointer; }
+  .nav { display: flex; flex-direction: column; gap: 4px; overflow: visible; padding: 0; }
+  .nav button { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; text-align: left;
+                border: 1px solid transparent; background: transparent; color: var(--mute); border-radius: 11px;
+                padding: 9px 12px; font: 600 13.5px Inter, system-ui, sans-serif; cursor: pointer; transition: background .15s, color .15s; }
+  .nav button:hover { background: var(--bg); color: var(--ink); }
+  .nav button.on { background: linear-gradient(90deg, var(--acc), var(--acc2)); color: #fff; box-shadow: 0 4px 14px -6px var(--acc); }
   .nav button.on .pill { background: rgba(255,255,255,.25); color: #fff; }
-  .nav.sb { margin-top: 2px; }
-  .nav.sb button { border-radius: 20px; padding: 6px 13px; font-size: 13px; font-weight: 500; }
-  .nav.sb button.on { background: var(--ink); color: var(--bg); }
+  .nav-foot { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; font-size: 12px; }
+  .workspace { flex: 1; min-width: 0; padding: 14px 22px 72px; padding-top: max(14px, env(safe-area-inset-top)); }
+  header.top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+               padding-bottom: 12px; margin-bottom: 10px; border-bottom: 1px solid var(--line); }
+  .menu-btn { display: none; border: 1px solid var(--line); background: var(--surf); color: var(--ink); border-radius: 10px;
+              padding: 7px 12px; font: 600 13.5px Inter, system-ui, sans-serif; cursor: pointer; }
+  .who { font-size: 12.5px; color: var(--mute); overflow-wrap: anywhere; }
+  .nav.sb { display: flex; flex-direction: row; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; padding-bottom: 4px; }
+  .nav.sb button { width: auto; flex: none; border: 1px solid var(--line); background: var(--surf); border-radius: 20px; padding: 6px 13px; font-size: 13px; font-weight: 500; }
+  .nav.sb button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); box-shadow: none; }
   .nav.sb button.on .pill { background: var(--bad); color: #fff; }
-  .nav .pill { margin-left: 5px; font-size: 10.5px; padding: 1px 7px; }
+  .nav .pill { margin-left: auto; font-size: 10.5px; padding: 1px 7px; }
+  .alert-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+               background: rgba(192,38,59,.10); border: 1px solid var(--bad); border-left-width: 4px;
+               color: var(--ink); border-radius: 12px; padding: 10px 14px; margin-bottom: 14px; font-size: 13px; }
+  .alert-bar b { color: var(--bad); }
   main { min-width: 0; }
-  .head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 14px 0 14px; flex-wrap: wrap; }
-  .head > div:first-child { min-width: 0; flex: 1 1 320px; }
+  .head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 10px 0 14px; flex-wrap: wrap; }
+  .head > div:first-child { min-width: 0; flex: 1 1 280px; }
+  .sb-backdrop { display: none; position: fixed; inset: 0; background: var(--scrim); z-index: 44; }
+  .sb-backdrop.open { display: block; }
+  @media (max-width: 900px) {
+    .sidebar { position: fixed; left: -270px; top: 0; bottom: 0; transition: left .2s ease; box-shadow: var(--sh); }
+    .sidebar.open { left: 0; }
+    .sidebar-close { display: inline-block; }
+    .menu-btn { display: inline-flex; align-items: center; gap: 6px; }
+    .workspace { padding: 12px 14px 70px; }
+    .nav.sb { flex-wrap: nowrap; overflow-x: auto; }
+  }
 
   /* Cards, grids, KPIs */
   .card { background: var(--surf); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--sh); }
@@ -583,6 +608,25 @@ try { const t = localStorage.getItem('everlane-admin-theme'); if (t === 'light' 
   }
 
   @media (max-width: 800px) { .card.scroll { max-height: none; } }
+  @media (max-width: 760px) {
+    .card.scroll:not(:has(table.cohort)) { background: transparent; border: 0; box-shadow: none; overflow: visible; }
+    .card.scroll:not(:has(table.cohort)) table { min-width: 0; display: block; }
+    .card.scroll:not(:has(table.cohort)) thead { display: none; }
+    .card.scroll:not(:has(table.cohort)) tbody { display: grid; gap: 10px; }
+    .card.scroll:not(:has(table.cohort)) tbody tr {
+      display: block; background: var(--surf); border: 1px solid var(--line); border-radius: 14px;
+      padding: 10px 12px; box-shadow: var(--sh);
+    }
+    .card.scroll:not(:has(table.cohort)) tbody tr td {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 5px 0; border-bottom: 1px solid var(--line); text-align: right; flex-wrap: wrap;
+    }
+    .card.scroll:not(:has(table.cohort)) tbody tr td:last-child { border-bottom: 0; }
+    .card.scroll:not(:has(table.cohort)) tbody tr td[data-label]::before {
+      content: attr(data-label); font-size: 11.5px; font-weight: 600; color: var(--mute); text-align: left;
+    }
+    .card.scroll:not(:has(table.cohort)) tbody tr td[colspan] { justify-content: center; text-align: center; }
+  }
   @media (max-width: 560px) {
     .row2 { grid-template-columns: 1fr; gap: 0; }
     .opt-row { grid-template-columns: 1fr 1fr; }
@@ -647,121 +691,125 @@ try { const t = localStorage.getItem('everlane-admin-theme'); if (t === 'light' 
 </section>
 
 <section id="app" class="hidden">
-  <header class="top">
-    <div class="logo">Everlane<small>ADMIN</small></div>
-    <div class="row">
-      <button type="button" class="pill hidden" id="botsPill"></button>
-      <span class="pill" id="rolePill" title="Your role"></span>
-      <span class="who" id="who"></span>
-      <button type="button" class="iconbtn" data-theme-toggle>Dark mode</button>
-      <button type="button" class="btn small" id="logout">Sign out</button>
+  <div class="sb-backdrop" id="sbBackdrop"></div>
+  <aside class="sidebar" id="sidebar" aria-label="Admin navigation">
+    <div class="sidebar-head">
+      <div class="logo">Everlane<small>ADMIN</small></div>
+      <button type="button" class="sidebar-close" id="sbClose" aria-label="Close menu">✕</button>
     </div>
-  </header>
+    <nav class="nav" id="nav" aria-label="Sections">
+      <button type="button" data-sec="dash"><span>📊 Dashboard</span></button>
+      <button type="button" data-sec="users"><span>👥 Users</span></button>
+      <button type="button" data-sec="subs"><span>💳 Payments &amp; Wallet</span> <span class="pill bad hidden" id="subsBadge"></span></button>
+      <button type="button" data-sec="mod"><span>🛡️ Support &amp; Safety</span> <span class="pill bad hidden" id="modBadge"></span></button>
+      <button type="button" data-sec="match"><span>💘 Matching &amp; Profiles</span></button>
+      <button type="button" data-sec="bots"><span>🤖 Bots &amp; Automation</span></button>
+      <button type="button" data-sec="comm"><span>📣 Notifications &amp; Growth</span></button>
+      <button type="button" data-sec="sec"><span>🔐 Security &amp; System</span></button>
+      <button type="button" data-sec="legal"><span>📜 Legal &amp; Settings</span></button>
+    </nav>
+    <div class="nav-foot">
+      <span class="who" id="who"></span>
+      <div class="row">
+        <button type="button" class="iconbtn" data-theme-toggle style="flex:1">Dark mode</button>
+        <button type="button" class="btn small" id="logout">Sign out</button>
+      </div>
+    </div>
+  </aside>
 
-  <nav class="nav" id="nav" aria-label="Sections">
-    <button type="button" data-sec="dash">Dashboard</button>
-    <button type="button" data-sec="users">Users</button>
-    <button type="button" data-sec="mod">Moderation <span class="pill bad hidden" id="modBadge"></span></button>
-    <button type="button" data-sec="match">Matching</button>
-    <button type="button" data-sec="bots">Bots and seed</button>
-    <button type="button" data-sec="train">Bot training</button>
-    <button type="button" data-sec="hang">Hangouts</button>
-    <button type="button" data-sec="subs">Revenue <span class="pill bad hidden" id="subsBadge"></span></button>
-    <button type="button" data-sec="cfg">Content and config</button>
-    <button type="button" data-sec="comm">Communication</button>
-    <button type="button" data-sec="sup">Support <span class="pill bad hidden" id="supBadge"></span></button>
-    <button type="button" data-sec="grow">Growth</button>
-    <button type="button" data-sec="sec">Admin and security</button>
-    <button type="button" data-sec="tech">Technical</button>
-    <button type="button" data-sec="legal">Legal</button>
-  </nav>
-  <div class="nav sb" data-subnav="dash" aria-label="Dashboard pages">
-    <button type="button" class="tab" data-view="overview">Overview</button>
-    <button type="button" class="tab" data-view="dash-retention">Retention</button>
-    <button type="button" class="tab" data-view="dash-geo">Geo</button>
-    <button type="button" class="tab" data-view="dash-reports">Reports</button>
-  </div>
-  <div class="nav sb" data-subnav="users" aria-label="Users pages">
-    <button type="button" class="tab" data-view="leads">Directory</button>
-    <button type="button" class="tab" data-view="users-multi">Multi-account</button>
-    <button type="button" class="tab" data-view="users-requests">Data requests</button>
-  </div>
-  <div class="nav sb" data-subnav="mod" aria-label="Moderation pages">
-    <button type="button" class="tab" data-view="photos">Photos <span class="pill warn hidden" id="photoBadge"></span></button>
-    <button type="button" class="tab" data-view="words">Text filter</button>
-    <button type="button" class="tab" data-view="reports">Reports <span class="pill bad hidden" id="reportBadge"></span></button>
-    <button type="button" class="tab" data-view="mod-chat">Chat monitor</button>
-    <button type="button" class="tab" data-view="mod-fake">Fake and scams</button>
-    <button type="button" class="tab" data-view="verify">Verification <span class="pill warn hidden" id="verifyBadge"></span></button>
-    <button type="button" class="tab" data-view="mod-bans">Bans</button>
-    <button type="button" class="tab" data-view="mod-auto">Auto-ban</button>
-    <button type="button" class="tab" data-view="mod-underage">Underage</button>
-  </div>
-  <div class="nav sb" data-subnav="match" aria-label="Matching pages">
-    <button type="button" class="tab" data-view="match-algorithm">Algorithm</button>
-    <button type="button" class="tab" data-view="match-visibility">Visibility</button>
-    <button type="button" class="tab" data-view="match-locations">Locations</button>
-    <button type="button" class="tab" data-view="options">Options</button>
-  </div>
-  <div class="nav sb" data-subnav="bots" aria-label="Bots pages">
-    <button type="button" class="tab" data-view="bots">Profiles</button>
-    <button type="button" class="tab" data-view="gen">Create</button>
-    <button type="button" class="tab" data-view="bots-chats">Chats <span class="pill bad hidden" id="botChatsBadge"></span></button>
-    <button type="button" class="tab" data-view="bots-phase-out">Phase-out</button>
-    <button type="button" class="tab" data-view="bots-activity">Activity</button>
-  </div>
-  <div class="nav sb" data-subnav="train" aria-label="Bot training pages">
-    <button type="button" class="tab" data-view="train-kb">Q&amp;A</button>
-    <button type="button" class="tab" data-view="train-style">Languages and style</button>
-    <button type="button" class="tab" data-view="train-time">When to reply</button>
-    <button type="button" class="tab" data-view="train-chat">Training chat</button>
-    <button type="button" class="tab" data-view="train-test">Tests</button>
-  </div>
-  <div class="nav sb" data-subnav="hang" aria-label="Hangouts pages">
-    <button type="button" class="tab" data-view="hangouts">Plans</button>
-    <button type="button" class="tab" data-view="hangouts-official">Everlane plans <span class="pill bad hidden" id="hgReqBadge"></span></button>
-  </div>
-  <div class="nav sb" data-subnav="subs" aria-label="Revenue pages">
-    <button type="button" class="tab" data-view="subs-upi">UPI payments <span class="pill bad hidden" id="upiBadge"></span></button>
-    <button type="button" class="tab" data-view="subs-plans">Plans</button>
-    <button type="button" class="tab" data-view="subs-promos">Promos</button>
-    <button type="button" class="tab" data-view="subs-transactions">Transactions</button>
-    <button type="button" class="tab" data-view="subs-iap">In-app purchases</button>
-    <button type="button" class="tab" data-view="subs-reports">Reports</button>
-  </div>
-  <div class="nav sb" data-subnav="cfg" aria-label="Content pages">
-    <button type="button" class="tab" data-view="questions">Content</button>
-    <button type="button" class="tab" data-view="cfg-flags">Feature flags</button>
-    <button type="button" class="tab" data-view="cfg-onboarding">Onboarding</button>
-    <button type="button" class="tab" data-view="cfg-banners">Banners</button>
-    <button type="button" class="tab" data-view="cfg-app-control">App control</button>
-  </div>
-  <div class="nav sb" data-subnav="comm" aria-label="Communication pages">
-    <button type="button" class="tab" data-view="comm-broadcast">Broadcast</button>
-  </div>
-  <div class="nav sb" data-subnav="sup" aria-label="Support pages">
-    <button type="button" class="tab" data-view="sup-tickets">Tickets <span class="pill bad hidden" id="tixBadge"></span></button>
-    <button type="button" class="tab" data-view="sup-appeals">Appeals</button>
-    <button type="button" class="tab" data-view="sup-help">Help center</button>
-  </div>
-  <div class="nav sb" data-subnav="grow" aria-label="Growth pages">
-    <button type="button" class="tab" data-view="grow-referrals">Referrals</button>
-  </div>
-  <div class="nav sb" data-subnav="sec" aria-label="Admin pages">
-    <button type="button" class="tab" data-view="team">Roles</button>
-    <button type="button" class="tab" data-view="audit">Audit log</button>
-  </div>
-  <div class="nav sb" data-subnav="tech" aria-label="Technical pages">
-    <button type="button" class="tab" data-view="tech-database">Database</button>
-    <button type="button" class="tab" data-view="tech-jobs">Jobs</button>
-    <button type="button" class="tab" data-view="tech-queues">Queues</button>
-  </div>
-  <div class="nav sb" data-subnav="legal" aria-label="Legal pages">
-    <button type="button" class="tab" data-view="legal">Documents</button>
-    <button type="button" class="tab" data-view="legal-consent">Consent</button>
-    <button type="button" class="tab" data-view="legal-age">Minimum age</button>
-    <button type="button" class="tab" data-view="legal-requests">Data requests</button>
-  </div>
+  <div class="workspace">
+    <header class="top">
+      <div class="row">
+        <button type="button" class="menu-btn" id="sbOpen" aria-label="Open menu">☰ Menu</button>
+        <span class="pill" id="rolePill" title="Your role"></span>
+        <button type="button" class="pill hidden" id="botsPill"></button>
+      </div>
+      <div class="row">
+        <span class="pill bad hidden" id="supBadge" style="cursor:pointer" data-goto="sup-tickets" title="Open tickets"></span>
+      </div>
+    </header>
+
+    <div class="alert-bar hidden" id="payAlertBar" role="alert">
+      <span>🔔 <b id="payAlertText">Pending payment requests</b> waiting for verification.</span>
+      <button type="button" class="btn small primary" data-goto="subs-upi">Review Now →</button>
+    </div>
+
+    <div class="nav sb" data-subnav="dash" aria-label="Dashboard pages">
+      <button type="button" class="tab" data-view="overview">Overview</button>
+      <button type="button" class="tab" data-view="dash-retention">Retention</button>
+      <button type="button" class="tab" data-view="dash-geo">Geo</button>
+      <button type="button" class="tab" data-view="dash-reports">Sign-up Reports</button>
+    </div>
+    <div class="nav sb" data-subnav="users" aria-label="Users pages">
+      <button type="button" class="tab" data-view="leads">Directory</button>
+      <button type="button" class="tab" data-view="users-multi">Multi-account</button>
+      <button type="button" class="tab" data-view="users-requests">Data requests</button>
+    </div>
+    <div class="nav sb" data-subnav="subs" aria-label="Payments and Wallet pages">
+      <button type="button" class="tab" data-view="subs-upi">Deposits / UPI <span class="pill bad hidden" id="upiBadge"></span></button>
+      <button type="button" class="tab" data-view="wallet">Wallet &amp; Coins <span class="pill bad hidden" id="wdBadge"></span></button>
+      <button type="button" class="tab" data-view="subs-plans">Plans &amp; Subscriptions</button>
+      <button type="button" class="tab" data-view="subs-transactions">Transactions</button>
+      <button type="button" class="tab" data-view="subs-promos">Promos</button>
+      <button type="button" class="tab" data-view="subs-iap">In-app items</button>
+      <button type="button" class="tab" data-view="subs-reports">Revenue Reports</button>
+    </div>
+    <div class="nav sb" data-subnav="mod" aria-label="Support and Safety pages">
+      <button type="button" class="tab" data-view="sup-tickets">Tickets <span class="pill bad hidden" id="tixBadge"></span></button>
+      <button type="button" class="tab" data-view="reports">Reports <span class="pill bad hidden" id="reportBadge"></span></button>
+      <button type="button" class="tab" data-view="photos">Photos <span class="pill warn hidden" id="photoBadge"></span></button>
+      <button type="button" class="tab" data-view="verify">Verification <span class="pill warn hidden" id="verifyBadge"></span></button>
+      <button type="button" class="tab" data-view="mod-fake">Fake &amp; Scams</button>
+      <button type="button" class="tab" data-view="mod-bans">Bans</button>
+      <button type="button" class="tab" data-view="words">Text filter</button>
+      <button type="button" class="tab" data-view="mod-chat">Chat monitor</button>
+      <button type="button" class="tab" data-view="mod-auto">Auto-ban</button>
+      <button type="button" class="tab" data-view="mod-underage">Underage</button>
+      <button type="button" class="tab" data-view="sup-appeals">Appeals</button>
+      <button type="button" class="tab" data-view="sup-help">Help center</button>
+    </div>
+    <div class="nav sb" data-subnav="match" aria-label="Matching pages">
+      <button type="button" class="tab" data-view="match-algorithm">Algorithm</button>
+      <button type="button" class="tab" data-view="match-visibility">Visibility</button>
+      <button type="button" class="tab" data-view="match-locations">Locations</button>
+      <button type="button" class="tab" data-view="questions">Quiz Questions</button>
+      <button type="button" class="tab" data-view="options">Profile Options</button>
+    </div>
+    <div class="nav sb" data-subnav="bots" aria-label="Bots pages">
+      <button type="button" class="tab" data-view="bots">Profiles</button>
+      <button type="button" class="tab" data-view="bots-chats">Live Chats <span class="pill bad hidden" id="botChatsBadge"></span></button>
+      <button type="button" class="tab" data-view="gen">Create</button>
+      <button type="button" class="tab" data-view="bots-phase-out">Phase-out</button>
+      <button type="button" class="tab" data-view="bots-activity">Activity</button>
+      <button type="button" class="tab" data-view="train-kb">Q&amp;A</button>
+      <button type="button" class="tab" data-view="train-style">Languages &amp; Style</button>
+      <button type="button" class="tab" data-view="train-time">When to reply</button>
+      <button type="button" class="tab" data-view="train-chat">Training chat</button>
+      <button type="button" class="tab" data-view="train-test">Tests</button>
+    </div>
+    <div class="nav sb" data-subnav="comm" aria-label="Notifications and Growth pages">
+      <button type="button" class="tab" data-view="comm-broadcast">Notifications</button>
+      <button type="button" class="tab" data-view="cfg-banners">Banners</button>
+      <button type="button" class="tab" data-view="hangouts">Hangouts</button>
+      <button type="button" class="tab" data-view="hangouts-official">Official Plans <span class="pill bad hidden" id="hgReqBadge"></span></button>
+      <button type="button" class="tab" data-view="grow-referrals">Referrals</button>
+    </div>
+    <div class="nav sb" data-subnav="sec" aria-label="Security and System pages">
+      <button type="button" class="tab" data-view="team">Roles &amp; 2FA</button>
+      <button type="button" class="tab" data-view="audit">Activity &amp; Login Logs</button>
+      <button type="button" class="tab" data-view="tech-database">Database &amp; Backup</button>
+      <button type="button" class="tab" data-view="tech-jobs">Scheduled Jobs</button>
+      <button type="button" class="tab" data-view="tech-queues">Queues</button>
+    </div>
+    <div class="nav sb" data-subnav="legal" aria-label="Legal and Settings pages">
+      <button type="button" class="tab" data-view="legal">Documents</button>
+      <button type="button" class="tab" data-view="legal-consent">Consent</button>
+      <button type="button" class="tab" data-view="legal-age">Minimum age</button>
+      <button type="button" class="tab" data-view="cfg-flags">Feature flags</button>
+      <button type="button" class="tab" data-view="cfg-onboarding">Onboarding</button>
+      <button type="button" class="tab" data-view="cfg-app-control">App control</button>
+      <button type="button" class="tab" data-view="legal-requests">Data requests</button>
+    </div>
 
   <main>
     <div id="view-overview">
@@ -776,12 +824,15 @@ try { const t = localStorage.getItem('everlane-admin-theme'); if (t === 'light' 
           <button class="btn" data-refresh>Refresh</button></div></div>
       <div class="stack">
         <div class="grid g4" id="dashKpis"></div>
+        <div class="grid g4" id="dashFinanceKpis"></div>
         <div class="grid g3">
           <div class="card pad" id="dashAttnCard"><h3>Needs attention</h3>
             <p class="sub" style="margin-bottom:10px">Open the matching review queue.</p>
             <div class="attn" id="dashQueues"></div></div>
           <div class="card pad"><h3>Activity <span class="sub" style="font-weight:500" id="dashActLabel"></span></h3>
             <div id="dashActivity" style="margin-top:10px"></div></div>
+          <div class="card pad"><h3>Recent admin &amp; user activity</h3>
+            <div id="dashRecentActivity" style="margin-top:10px;max-height:240px;overflow:auto"></div></div>
         </div>
         <div class="card pad"><h3>Daily trend</h3>
           <div class="legend" id="dashLegend"></div>
@@ -862,9 +913,10 @@ try { const t = localStorage.getItem('everlane-admin-theme'); if (t === 'light' 
         <button class="btn small" id="fClear" style="align-self:center">Clear</button>
       </div>
       <div class="card scroll"><table>
-        <thead><tr><th></th><th>Name</th><th>Contact</th><th>Age</th><th>Gender → wants</th><th>City</th><th>Looking for</th><th>Joined</th><th>Status</th></tr></thead>
+        <thead><tr><th></th><th>Name</th><th>Contact</th><th>Age</th><th>Gender → wants</th><th>City</th><th>Coins</th><th>Joined</th><th>Status</th></tr></thead>
         <tbody id="members"></tbody>
       </table></div>
+      <div class="pager" id="memberPager"></div>
       <p class="muted" id="memberCount" style="margin-top:10px"></p>
     </div>
 
@@ -1096,6 +1148,11 @@ try { const t = localStorage.getItem('everlane-admin-theme'); if (t === 'light' 
         <tbody id="team"></tbody>
       </table></div>
       <div class="card pad" style="margin-top:12px" id="roleGuide"></div>
+      <div class="card pad" style="margin-top:12px" id="mfaCard">
+        <h3>Two-factor authentication (2FA)</h3>
+        <p class="sub" style="font-size:12.5px">Protect your admin account with an authenticator app (Google Authenticator, Authy, 1Password).</p>
+        <div id="mfaBody" style="margin-top:12px"><span class="muted">Checking 2FA status…</span></div>
+      </div>
     </div>
 
     <div id="view-legal" class="hidden">
@@ -1319,6 +1376,43 @@ try { const t = localStorage.getItem('everlane-admin-theme'); if (t === 'light' 
       <p class="muted" id="upiCount" style="margin-top:10px"></p>
     </div>
 
+    <div id="view-wallet" class="hidden">
+      <div class="head"><div><h2>Wallet &amp; Coins</h2>
+        <p class="sub">Manually add or deduct coins with a recorded reason, review withdrawals, and inspect full wallet history.</p></div>
+        <button class="btn" data-refresh>Refresh</button></div>
+      <div class="grid g4" id="walletKpis" style="margin-bottom:12px"></div>
+      <form class="card pad" id="walletAdjustForm" style="margin-bottom:12px">
+        <h3>Manual Coin Adjustment</h3>
+        <div class="formgrid">
+          <div><label for="wlUserSearch">Member (name, email, phone or UUID)</label>
+            <input type="text" id="wlUserSearch" placeholder="Type to search member…" list="wlUserList" required>
+            <datalist id="wlUserList"></datalist></div>
+          <div><label for="wlKind">Action</label>
+            <select id="wlKind"><option value="credit">Add Coins (+)</option><option value="debit">Deduct Coins (-)</option></select></div>
+          <div><label for="wlAmount">Coins Amount</label>
+            <input type="number" id="wlAmount" min="1" step="1" placeholder="e.g. 100" required></div>
+          <div><label for="wlReason">Reason (required for audit log)</label>
+            <input type="text" id="wlReason" maxlength="200" placeholder="e.g. Support compensation, bonus, refund" required></div>
+        </div>
+        <div class="row" style="margin-top:12px"><button class="btn primary" id="wlSubmit">Apply Adjustment</button><span class="muted" id="wlSelectedInfo"></span></div>
+      </form>
+      <div class="toolbar">
+        <div class="chips" id="wlFilter" role="group" aria-label="Filter wallet transactions">
+          <button type="button" class="chip on" data-wl="">All</button>
+          <button type="button" class="chip" data-wl="credit">Credits</button>
+          <button type="button" class="chip" data-wl="debit">Debits</button>
+          <button type="button" class="chip" data-wl="deposit">Deposits</button>
+          <button type="button" class="chip" data-wl="withdrawal">Withdrawals</button>
+        </div>
+        <input type="text" id="wlSearch" placeholder="Search member, reason or reference…">
+      </div>
+      <div class="card scroll"><table>
+        <thead><tr><th>When</th><th>Member</th><th>Type</th><th>Amount</th><th>Balance After</th><th>Reason</th><th>Status</th><th>By</th><th></th></tr></thead>
+        <tbody id="walletRows"></tbody>
+      </table></div>
+      <p class="muted" id="walletCount" style="margin-top:10px"></p>
+    </div>
+
     <div id="view-subs-plans" class="hidden">
       <div class="head"><div><h2>Plans and pricing</h2>
         <p class="sub">The monthly price of each paid plan, per country.</p></div>
@@ -1344,6 +1438,20 @@ try { const t = localStorage.getItem('everlane-admin-theme'); if (t === 'light' 
         <p class="sub">What each membership tier is called and what it includes.</p></div></div>
       <p class="note info">These names, limits and perks show in the app’s Membership screen. Prices are set above.</p>
       <div class="grid g3" id="planCards"></div>
+
+      <div class="head" style="margin-top:26px"><div><h3 style="margin:0">Member Subscriptions</h3>
+        <p class="sub">Active, expired, and cancelled/free-downgraded member subscriptions.</p></div>
+        <div class="chips" id="subStateFilter" role="group" aria-label="Subscription status">
+          <button type="button" class="chip on" data-substate="">All</button>
+          <button type="button" class="chip" data-substate="active">Active</button>
+          <button type="button" class="chip" data-substate="expired">Expired</button>
+          <button type="button" class="chip" data-substate="cancelled">Cancelled</button>
+        </div>
+      </div>
+      <div class="card scroll"><table>
+        <thead><tr><th>Member</th><th>Plan</th><th>Status</th><th>Valid Until</th><th>Last Payment</th><th>Total Spent</th></tr></thead>
+        <tbody id="subListRows"></tbody>
+      </table></div>
     </div>
 
     <div id="view-subs-promos" class="hidden">
@@ -1777,10 +1885,19 @@ try { const t = localStorage.getItem('everlane-admin-theme'); if (t === 'light' 
 
     <!-- Technical (permission 'team'): admin_tech. -->
     <div id="view-tech-database" class="hidden">
-      <div class="head"><div><h2>Database</h2>
-        <p class="sub">Size of the database and its largest tables.</p></div>
+      <div class="head"><div><h2>Database &amp; Backup</h2>
+        <p class="sub">Size of the database, largest tables, and secure configuration backup/restore.</p></div>
         <button class="btn" data-refresh>Refresh</button></div>
       <div class="grid g4" id="dbKpis" style="margin-bottom:12px"></div>
+      <div class="card pad" style="margin-bottom:12px">
+        <h3>Secure Backup &amp; Restore</h3>
+        <p class="sub" style="font-size:12.5px;margin-bottom:10px">Download a JSON snapshot of app settings, plans, promos, legal documents, and FAQs, or restore app configuration from a backup file.</p>
+        <div class="row">
+          <button type="button" class="btn primary" id="dbBackupBtn">Download Backup (JSON)</button>
+          <label class="btn" style="margin:0;cursor:pointer">Restore Config from JSON <input type="file" id="dbRestoreFile" accept=".json,application/json" style="display:none"></label>
+          <span class="muted" id="dbBackupStatus"></span>
+        </div>
+      </div>
       <div class="card scroll"><table class="ro">
         <thead><tr><th>Table</th><th>Rows</th><th>Size</th></tr></thead>
         <tbody id="dbRows"></tbody></table></div>
@@ -1824,6 +1941,7 @@ try { const t = localStorage.getItem('everlane-admin-theme'); if (t === 'light' 
       <div class="card pad" data-age-card style="max-width:520px"></div>
     </div>
   </main>
+  </div>
 </section>
 
 <div id="overlay"></div>
@@ -1858,7 +1976,7 @@ const ROLE_INFO = {
 const VIEW_PERM = { overview: 'stats', 'dash-geo': 'members', 'dash-reports': 'members', leads: 'members', gen: 'bots', bots: 'bots', 'bots-chats': 'bots', hangouts: 'bots', 'hangouts-official': 'bots', reports: 'moderate', photos: 'moderate',
   'train-kb': 'bots', 'train-style': 'bots', 'train-time': 'bots', 'train-chat': 'bots', 'train-test': 'bots',
   verify: 'moderate', words: 'moderate', audit: 'audit', questions: 'content', options: 'content', team: 'team',
-  'subs-upi': 'billing', 'subs-plans': 'billing', 'subs-promos': 'billing', 'subs-transactions': 'billing', 'subs-iap': 'billing', 'subs-reports': 'billing',
+  'subs-upi': 'billing', 'wallet': 'billing', 'subs-plans': 'billing', 'subs-promos': 'billing', 'subs-transactions': 'billing', 'subs-iap': 'billing', 'subs-reports': 'billing',
   'dash-retention': 'stats', 'users-multi': 'members', 'users-requests': 'export',
   'mod-chat': 'moderate', 'mod-fake': 'moderate', 'mod-bans': 'moderate', 'mod-auto': 'moderate', 'mod-underage': 'moderate',
   'match-algorithm': 'bots', 'match-visibility': 'moderate', 'match-locations': 'content',
@@ -1924,13 +2042,21 @@ $('#logout').onclick = async () => { await sb.auth.signOut(); showLogin(); };
 // ---------- Navigation ----------
 let current = 'overview';
 const VIEWS = Object.keys(VIEW_PERM);
-// Two-level navigation: a section row, then that section's sub-tabs (from the markup).
+// Two-level navigation: a sidebar section, then that section's sub-tabs.
 const SECTION_VIEWS = sec => [...document.querySelectorAll(`[data-subnav="${sec}"] [data-view]`)].map(b => b.dataset.view);
 const sectionOf = view => document.querySelector(`.nav.sb [data-view="${view}"]`)?.closest('[data-subnav]')?.dataset.subnav;
-document.querySelectorAll('.nav.sb .tab').forEach(b => b.onclick = () => show(b.dataset.view));
+const toggleSidebar = open => {
+  $('#sidebar')?.classList.toggle('open', open);
+  $('#sbBackdrop')?.classList.toggle('open', open);
+};
+$('#sbOpen')?.addEventListener('click', () => toggleSidebar(true));
+$('#sbClose')?.addEventListener('click', () => toggleSidebar(false));
+$('#sbBackdrop')?.addEventListener('click', () => toggleSidebar(false));
+document.querySelectorAll('.nav.sb .tab').forEach(b => b.onclick = () => { show(b.dataset.view); toggleSidebar(false); });
 document.querySelectorAll('#nav [data-sec]').forEach(b => b.onclick = () => {
   const first = SECTION_VIEWS(b.dataset.sec).find(canView);
   if (first) show(first);
+  toggleSidebar(false);
 });
 document.querySelectorAll('[data-refresh]').forEach(b => b.onclick = () => show(current));
 function show(view) {
@@ -1948,9 +2074,6 @@ function show(view) {
   });
   const div = 'view-' + (VIEW_DIV[view] || view);
   document.querySelectorAll('main > [id^="view-"]').forEach(d => d.classList.toggle('hidden', d.id !== div));
-  // Keep the active section visible in the scrolling row on small screens.
-  const onBtn = $('#nav button.on');
-  if (onBtn) { const nav = $('#nav'); nav.scrollLeft = Math.max(0, onBtn.offsetLeft - nav.offsetLeft - 16); }
   // The current page lives in the address, so a reload or shared link opens it again.
   try { history.replaceState(null, '', '#' + view); } catch (e) {}
   return ({ overview: loadOverview, 'dash-geo': loadGeo, 'dash-reports': loadSignupReport, leads: loadMembers, gen: loadGenerator, bots: loadBots, 'bots-chats': loadBotChats, hangouts: loadHangouts, 'hangouts-official': loadHangoutsOfficial, reports: loadReports, photos: loadPhotos, verify: loadVerifications, words: loadWords,
@@ -1964,7 +2087,7 @@ function show(view) {
      'sup-tickets': loadTickets, 'sup-appeals': loadAppeals, 'sup-help': loadFaq, 'grow-referrals': loadReferrals,
      'tech-database': () => loadTech(renderDb), 'tech-jobs': () => loadTech(renderJobs), 'tech-queues': () => loadTech(renderQueues),
      'legal-consent': loadConsent, 'legal-age': loadLegalAge,
-     'subs-upi': loadUpi, 'subs-plans': loadPrices, 'subs-promos': loadPromos, 'subs-transactions': loadTransactions, 'subs-iap': loadProducts,
+     'subs-upi': loadUpi, 'wallet': loadWallet, 'subs-plans': loadPrices, 'subs-promos': loadPromos, 'subs-transactions': loadTransactions, 'subs-iap': loadProducts,
      'subs-reports': loadRevenue, 'train-kb': loadTrainKb, 'train-style': loadTrainStyle, 'train-time': loadTrainTime,
      'train-chat': loadTrainChat, 'train-test': loadTrainTest })[view]();
 }
@@ -1974,11 +2097,17 @@ window.addEventListener('hashchange', () => {
 });
 const BADGE_COUNTS = {};
 function badge(sel, n) {
-  const b = $(sel); n = +n || 0; b.textContent = n; b.classList.toggle('hidden', !n);
-  // The Moderation section shows the total of its queues.
+  const b = $(sel); n = +n || 0;
+  if (b) { b.textContent = n; b.classList.toggle('hidden', !n); }
   BADGE_COUNTS[sel] = n;
-  const total = ['#reportBadge', '#photoBadge', '#verifyBadge'].reduce((s, k) => s + (BADGE_COUNTS[k] || 0), 0);
-  $('#modBadge').textContent = total; $('#modBadge').classList.toggle('hidden', !total);
+  const modTotal = ['#reportBadge', '#photoBadge', '#verifyBadge', '#tixBadge'].reduce((s, k) => s + (BADGE_COUNTS[k] || 0), 0);
+  if ($('#modBadge')) { $('#modBadge').textContent = modTotal; $('#modBadge').classList.toggle('hidden', !modTotal); }
+  const payTotal = (BADGE_COUNTS['#upiBadge'] || 0) + (BADGE_COUNTS['#wdBadge'] || 0);
+  if ($('#subsBadge')) { $('#subsBadge').textContent = payTotal; $('#subsBadge').classList.toggle('hidden', !payTotal); }
+  if ($('#payAlertBar')) {
+    $('#payAlertBar').classList.toggle('hidden', !payTotal);
+    if (payTotal) $('#payAlertText').textContent = `${payTotal} pending payment/withdrawal request${payTotal === 1 ? '' : 's'}`;
+  }
 }
 
 // ---------- Theme ----------
@@ -2026,12 +2155,22 @@ async function loadDashboard() {
     b.classList.toggle('on', +b.dataset.days === dashDays);
     b.setAttribute('aria-pressed', +b.dataset.days === dashDays);
   });
-  const { data, error } = await sb.rpc('admin_dashboard', { days: Math.min(180, Math.max(7, dashDays)) });
-  if (error) {
-    $('#dashKpis').innerHTML = `<p class="note" style="grid-column:1/-1">The dashboard couldn’t load: ${esc(error.message || 'unknown error')}</p>`;
+  const [dashRes, revRes, upiRes, wdRes, auditRes] = await Promise.all([
+    sb.rpc('admin_dashboard', { days: Math.min(180, Math.max(7, dashDays)) }),
+    can('billing') ? sb.rpc('admin_revenue', { days: dashDays }) : Promise.resolve({ data: null }),
+    can('billing') ? sb.rpc('admin_upi_payments', { p_status: null }) : Promise.resolve({ data: [] }),
+    can('billing') ? sb.rpc('admin_wallet_history', { p_user_id: null, p_kind: 'withdrawal' }) : Promise.resolve({ data: [] }),
+    can('audit') ? sb.rpc('admin_audit_log', { max_rows: 10 }) : Promise.resolve({ data: [] })
+  ]);
+  if (dashRes.error) {
+    $('#dashKpis').innerHTML = `<p class="note" style="grid-column:1/-1">The dashboard couldn’t load: ${esc(dashRes.error.message || 'unknown error')}</p>`;
     return;
   }
-  dash = data || {};
+  dash = dashRes.data || {};
+  dash._rev = revRes?.data || null;
+  dash._upi = upiRes?.data || [];
+  dash._wd = wdRes?.data || [];
+  dash._audit = auditRes?.data || [];
   renderDashboard(dash);
 }
 // One labelled bar per entry, longest first; widths are relative to the largest value.
@@ -2071,13 +2210,46 @@ function lineChart(daily, width, { series = SERIES, fmt = fmtN, tick = fmtN } = 
 }
 function renderDashboard(d) {
   const t = d.totals || {}, a = d.activity || {}, q = d.queues || {}, daily = Array.isArray(d.daily) ? d.daily : [];
-  const kpis = [['Members', t.members, `${fmtN(t.onboarded)} finished profile`],
-    ['New this week', t.new_7d, 'Sign-ups in the last 7 days'],
-    ['Active this week', t.active_7d, `${pct(t.active_7d, t.members)} of members`],
-    ['Verified', t.verified, `${pct(t.verified, t.members)} of members`],
-    ['Premium', t.premium, `${pct(t.premium, t.members)} of members`],
-    ['Live bots', t.bots_live, `of ${fmtN(t.bots)} bots`]];
-  $('#dashKpis').innerHTML = kpis.map(([k, v, s]) => `<div class="kpi"><span>${esc(k)}</span><b>${fmtN(v)}</b><i>${esc(s)}</i></div>`).join('');
+  const kpis = [['Total Users', t.members, `${fmtN(t.onboarded)} finished profile`],
+    ['New Registrations', t.new_7d, 'Sign-ups in the last 7 days'],
+    ['Active Users', t.active_7d, `${pct(t.active_7d, t.members)} of members`],
+    ['Verified & Premium', `${fmtN(t.verified)} / ${fmtN(t.premium)}`, `Verified / Paid members`]];
+  $('#dashKpis').innerHTML = kpis.map(([k, v, s]) => `<div class="kpi"><span>${esc(k)}</span><b>${typeof v === 'number' ? fmtN(v) : esc(v)}</b><i>${esc(s)}</i></div>`).join('');
+
+  // Financial & Deposit/Withdrawal KPIs
+  const finEl = $('#dashFinanceKpis');
+  if (finEl) {
+    if (can('billing')) {
+      const upi = d._upi || [], wd = d._wd || [], rev = d._rev?.totals || {};
+      const depApproved = upi.filter(r => r.status === 'approved').reduce((s, r) => s + num(r.amount), 0);
+      const depPending = upi.filter(r => r.status === 'pending').length;
+      const wdDone = wd.filter(r => r.status === 'approved' || r.status === 'completed').reduce((s, r) => s + num(r.amount), 0);
+      const wdPending = wd.filter(r => r.status === 'pending').length;
+      badge('#upiBadge', depPending);
+      badge('#wdBadge', wdPending);
+      finEl.innerHTML = [
+        ['Total Revenue', money(rev.gross || depApproved), `This period (${dashDays}d): ${money(rev.month || rev.gross || depApproved)}`],
+        ['Total Deposits', money(depApproved), `${fmtN(upi.filter(r => r.status === 'approved').length)} verified UPI`],
+        ['Total Withdrawals', `${fmtN(wdDone)} coins`, `${fmtN(wd.filter(r => r.status === 'approved').length)} approved`],
+        ['Pending Requests', fmtN(depPending + wdPending), `${depPending} deposits · ${wdPending} withdrawals`]
+      ].map(([k, v, s]) => `<div class="kpi"><span>${esc(k)}</span><b>${esc(v)}</b><i>${esc(s)}</i></div>`).join('');
+    } else {
+      finEl.innerHTML = '';
+    }
+  }
+
+  // Recent Admin & User Activity
+  const recEl = $('#dashRecentActivity');
+  if (recEl) {
+    const logs = d._audit || [];
+    recEl.innerHTML = logs.length
+      ? logs.slice(0, 8).map(l => `<div style="padding:7px 0;border-bottom:1px solid var(--line);font-size:12.5px">
+          <b>${esc(ACTIONS[l.action] || l.action)}</b> <span class="muted">by ${esc((l.admin_email || '').split('@')[0] || 'admin')}</span>
+          ${l.target_name ? ` · <span>${esc(l.target_name)}</span>` : ''}
+          <div class="code">${esc(fmtWhen(l.created_at))}</div>
+        </div>`).join('')
+      : '<p class="sub">No recent activity logged.</p>';
+  }
 
   // The review queues are for moderators; others don't see the shortcuts.
   $('#dashAttnCard').classList.toggle('hidden', !can('moderate'));
@@ -2205,10 +2377,19 @@ async function loadStats() {
 }
 
 // ---------- Leads ----------
+let walletBalances = {}, memberPage = 1;
+const MEMBER_PAGE_SIZE = 25;
 async function loadMembers() {
-  const { data, error } = await sb.rpc('admin_members');
-  if (error) return fail(error);
-  members = data;
+  const [mRes, wRes] = await Promise.all([
+    sb.rpc('admin_members'),
+    sb.rpc('admin_wallet_balances').then(r => r, () => ({ data: [] }))
+  ]);
+  if (mRes.error) return fail(mRes.error);
+  members = mRes.data || [];
+  walletBalances = {};
+  (wRes?.data || []).forEach(r => { walletBalances[r.user_id] = num(r.coin_balance); });
+  members.forEach(m => { m.coin_balance = walletBalances[m.id] ?? m.coin_balance ?? 0; });
+  memberPage = 1;
   const city = $('#fCity').value, cities = [...new Set(members.map(m => m.city).filter(Boolean))].sort();
   $('#fCity').innerHTML = '<option value="">Any city</option>' + cities.map(c => `<option ${c === city ? 'selected' : ''}>${esc(c)}</option>`).join('');
   renderMembers();
@@ -2257,24 +2438,38 @@ function statusPills(m) {
 }
 function renderMembers() {
   const rows = filtered();
-  $('#members').innerHTML = rows.map(m => `
+  const totalPages = Math.max(1, Math.ceil(rows.length / MEMBER_PAGE_SIZE));
+  if (memberPage > totalPages) memberPage = totalPages;
+  const startIdx = (memberPage - 1) * MEMBER_PAGE_SIZE;
+  const pageRows = rows.slice(startIdx, startIdx + MEMBER_PAGE_SIZE);
+  $('#members').innerHTML = pageRows.map(m => `
     <tr data-id="${esc(m.id)}">
-      <td>${m.photos?.length ? `<img class="avatar" src="${esc(photoUrl(m.photos[0]))}" alt="">` : `<span class="avatar">${esc((m.name || '?')[0])}</span>`}</td>
-      <td><b style="color:var(--text)">${esc(m.name || '—')}</b></td>
-      <td>${esc(m.email || m.phone || '—')}</td>
-      <td>${m.age || '—'}</td>
-      <td>${esc(m.gender || '—')} → ${esc(m.interested_in || '—')}</td>
-      <td>${esc(m.city || '—')}</td>
-      <td>${esc(m.looking_for || '—')}</td>
-      <td>${fmtDate(m.joined_at)}</td>
-      <td>${statusPills(m)}</td>
+      <td data-label="Photo">${m.photos?.length ? `<img class="avatar" src="${esc(photoUrl(m.photos[0]))}" alt="">` : `<span class="avatar">${esc((m.name || '?')[0])}</span>`}</td>
+      <td data-label="Name"><b style="color:var(--text)">${esc(m.name || '—')}</b><br><span class="code">${esc(m.id.slice(0, 8))}</span></td>
+      <td data-label="Contact">${esc(m.email || m.phone || '—')}<br><span class="code">Active: ${fmtTime(m.last_sign_in_at)}</span></td>
+      <td data-label="Age">${m.age || '—'}</td>
+      <td data-label="Preferences">${esc(m.gender || '—')} → ${esc(m.interested_in || '—')}</td>
+      <td data-label="City">${esc(m.city || '—')}</td>
+      <td data-label="Coins"><b>🪙 ${fmtN(m.coin_balance || 0)}</b></td>
+      <td data-label="Joined">${fmtDate(m.joined_at)}</td>
+      <td data-label="Status">${statusPills(m)}</td>
     </tr>`).join('') || `<tr><td colspan="9" class="muted">No members yet.</td></tr>`;
-  $('#memberCount').textContent = `${rows.length} of ${members.length} shown`;
+  $('#memberCount').textContent = `Showing ${pageRows.length ? startIdx + 1 : 0}–${startIdx + pageRows.length} of ${rows.length} matching (${members.length} total)`;
+  const pager = $('#memberPager');
+  if (pager) {
+    pager.innerHTML = totalPages > 1
+      ? `<button type="button" class="btn small" id="mPrev" ${memberPage <= 1 ? 'disabled' : ''}>← Prev</button>
+         <span class="muted">Page ${memberPage} of ${totalPages}</span>
+         <button type="button" class="btn small" id="mNext" ${memberPage >= totalPages ? 'disabled' : ''}>Next →</button>`
+      : '';
+    $('#mPrev')?.addEventListener('click', () => { memberPage--; renderMembers(); });
+    $('#mNext')?.addEventListener('click', () => { memberPage++; renderMembers(); });
+  }
   document.querySelectorAll('#members tr[data-id]').forEach(tr => tr.onclick = () => openMember(tr.dataset.id));
 }
-$('#search').oninput = renderMembers;
-['#filter', '#fGender', '#fCity'].forEach(s => $(s).onchange = renderMembers);
-['#fAgeMin', '#fAgeMax'].forEach(s => $(s).oninput = renderMembers);
+$('#search').oninput = () => { memberPage = 1; renderMembers(); };
+['#filter', '#fGender', '#fCity'].forEach(s => $(s).onchange = () => { memberPage = 1; renderMembers(); });
+['#fAgeMin', '#fAgeMax'].forEach(s => $(s).oninput = () => { memberPage = 1; renderMembers(); });
 $('#fClear').onclick = () => {
   $('#search').value = $('#fAgeMin').value = $('#fAgeMax').value = '';
   $('#filter').value = 'all'; $('#fGender').value = $('#fCity').value = '';
@@ -2319,8 +2514,20 @@ function openMember(id) {
       <dt>Joined</dt><dd>${fmtDate(m.joined_at)}</dd>
       <dt>Last sign-in</dt><dd>${fmtTime(m.last_sign_in_at)}</dd>
       <dt>Signed up with</dt><dd>${esc(m.provider || '—')}</dd>
+      <dt>Wallet / Coins</dt><dd><b id="mCoinBal">🪙 ${fmtN(m.coin_balance || 0)}</b></dd>
       <dt>Member ID</dt><dd style="font-size:12px">${esc(m.id)}</dd>
     </dl>
+
+    <div class="${can('billing') ? '' : 'hidden'}">
+      <h3 style="margin-top:24px">Wallet &amp; Payment History</h3>
+      <div class="row" style="margin-top:8px">
+        <select id="mCoinKind" style="width:auto"><option value="credit">+ Add</option><option value="debit">- Deduct</option></select>
+        <input type="number" id="mCoinAmt" min="1" step="1" placeholder="Coins" style="width:100px">
+        <input type="text" id="mCoinReason" placeholder="Reason (required)" style="flex:1 1 160px">
+        <button class="btn small primary" id="mCoinApply">Apply</button>
+      </div>
+      <div id="mPayHistory" style="margin-top:10px"><span class="muted">Loading history…</span></div>
+    </div>
 
     <div class="${can('edit') ? '' : 'hidden'}">
     <h3 style="margin-top:24px">Sign-in details</h3>
@@ -2488,6 +2695,42 @@ function openMember(id) {
           || '<tr><td colspan="3" class="muted">No sign-ins recorded yet.</td></tr>'}</tbody></table></div>`;
     box.querySelectorAll('[data-other]').forEach(a => a.onclick = e => { e.preventDefault(); openMember(a.dataset.other); });
   });
+
+  if (can('billing')) {
+    const loadMemberPayHist = async () => {
+      const box = $('#mPayHistory', ov); if (!box) return;
+      const [wRes, uRes] = await Promise.all([
+        sb.rpc('admin_wallet_history', { p_user_id: m.id, p_kind: null }).then(r => r, () => ({ data: [] })),
+        sb.rpc('admin_upi_payments', { p_status: null }).then(r => r, () => ({ data: [] }))
+      ]);
+      const wRows = wRes?.data || [];
+      const uRows = (uRes?.data || []).filter(u => u.user_id === m.id);
+      const items = [
+        ...uRows.map(u => ({ at: u.created_at, label: `UPI ${PLAN_NAMES[u.plan] || u.plan}`, val: money(u.amount), st: u.status, note: u.utr || u.reason || '' })),
+        ...wRows.map(w => ({ at: w.created_at, label: `Wallet ${w.kind}`, val: `${w.kind === 'debit' || w.kind === 'withdrawal' ? '-' : '+'}${w.amount} coins`, st: w.status, note: w.reason || '' }))
+      ].sort((a, b) => new Date(b.at) - new Date(a.at));
+      box.innerHTML = items.length
+        ? `<div class="card" style="overflow:auto;max-height:200px"><table><thead><tr><th>When</th><th>Item</th><th>Amount</th><th>Status</th></tr></thead><tbody>${items.map(i => `<tr style="cursor:default"><td>${fmtTime(i.at)}</td><td>${esc(i.label)}${i.note ? `<br><span class="code">${esc(i.note)}</span>` : ''}</td><td><b>${esc(i.val)}</b></td><td><span class="pill ${i.st === 'approved' || i.st === 'completed' ? 'ok' : i.st === 'rejected' ? 'bad' : 'warn'}">${esc(i.st)}</span></td></tr>`).join('')}</tbody></table></div>`
+        : '<p class="muted" style="font-size:12px">No payment or wallet history yet.</p>';
+    };
+    loadMemberPayHist();
+    $('#mCoinApply', ov)?.addEventListener('click', async () => {
+      const amt = parseInt($('#mCoinAmt', ov).value, 10);
+      const kind = $('#mCoinKind', ov).value;
+      const reason = $('#mCoinReason', ov).value.trim();
+      if (!(amt > 0)) return toast('Enter coin amount > 0');
+      if (!reason) return toast('Enter a reason for this adjustment');
+      const { data: nxt, error } = await sb.rpc('admin_wallet_adjust', { p_user_id: m.id, p_amount: amt, p_reason: reason, p_kind: kind });
+      if (error) return fail(error);
+      m.coin_balance = nxt;
+      walletBalances[m.id] = nxt;
+      $('#mCoinBal', ov).textContent = `🪙 ${fmtN(nxt)}`;
+      $('#mCoinAmt', ov).value = ''; $('#mCoinReason', ov).value = '';
+      toast(`Coins updated (Balance: ${fmtN(nxt)})`);
+      loadMemberPayHist();
+      renderMembers();
+    });
+  }
 }
 
 $('#exportCsv').onclick = () => {
@@ -3830,7 +4073,31 @@ const itemName = (kind, item) => kind === 'subscription' ? (PLAN_NAMES[item] || 
 const indiaPrice = plan => billing.prices.find(p => p.country === 'India' && p.plan === plan);
 
 // ----- Plans -----
-async function loadPrices() { if (await loadBilling()) { renderPrices(); loadPlanFeatures(); } }
+let subList = [], subStateFilter = '';
+document.querySelectorAll('#subStateFilter [data-substate]').forEach(b => b.onclick = () => {
+  subStateFilter = b.dataset.substate;
+  document.querySelectorAll('#subStateFilter [data-substate]').forEach(x => x.classList.toggle('on', x.dataset.substate === subStateFilter));
+  renderSubscriptions();
+});
+async function loadSubscriptions() {
+  const { data, error } = await sb.rpc('admin_subscription_list').then(r => r, () => ({ data: [] }));
+  if (error) return;
+  subList = data || [];
+  renderSubscriptions();
+}
+function renderSubscriptions() {
+  const box = $('#subListRows'); if (!box) return;
+  const rows = subList.filter(s => !subStateFilter || s.sub_state === subStateFilter);
+  box.innerHTML = rows.map(s => `<tr style="cursor:default">
+    <td data-label="Member"><b>${esc(s.member_name || 'Unnamed')}</b><br><span class="code">${esc(s.member_email || '')}</span></td>
+    <td data-label="Plan"><b>${esc(PLAN_NAMES[s.plan] || s.plan)}</b></td>
+    <td data-label="Status"><span class="pill ${s.sub_state === 'active' ? 'ok' : s.sub_state === 'expired' ? 'warn' : 'muted'}">${esc(s.sub_state)}</span></td>
+    <td data-label="Valid Until">${s.plan_until ? fmtDate(s.plan_until) : '—'}</td>
+    <td data-label="Last Payment">${s.last_paid_at ? fmtDate(s.last_paid_at) : '—'}</td>
+    <td data-label="Total Spent"><b>${money(s.total_spent || 0)}</b></td>
+  </tr>`).join('') || `<tr><td colspan="6" class="muted">No subscriptions in this state.</td></tr>`;
+}
+async function loadPrices() { if (await loadBilling()) { renderPrices(); loadPlanFeatures(); loadSubscriptions(); } }
 // Tier names, limits and perks (table plans); what the app's Membership screen lists.
 const TIERS = ['free', 'plus', 'gold', 'platinum'];
 async function loadPlanFeatures() {
@@ -4177,16 +4444,16 @@ function renderUpi() {
       ? `<div class="row" style="flex-wrap:nowrap"><button class="btn small primary" data-upi-ok="${esc(r.id)}">Verify</button><button class="btn small danger" data-upi-no="${esc(r.id)}">Reject</button></div>`
       : `<span class="code">${r.reviewer_email ? 'by ' + esc(r.reviewer_email) : ''}${r.reviewed_at ? '<br>' + esc(fmtTime(r.reviewed_at)) : ''}</span>`;
     return `<tr style="cursor:default">
-    <td style="white-space:nowrap">${fmtTime(r.created_at)}</td>
-    <td>${r.user_id ? `<a href="#" data-upi-member="${esc(r.user_id)}"><b>${who}</b></a>` : `<b style="color:var(--text)">${who}</b>`}
+    <td data-label="When" style="white-space:nowrap">${fmtTime(r.created_at)}</td>
+    <td data-label="Member">${r.user_id ? `<a href="#" data-upi-member="${esc(r.user_id)}"><b>${who}</b></a>` : `<b style="color:var(--text)">${who}</b>`}
       <br><span class="code">${contact}</span>${r.user_id ? `<br><span class="code" title="The note on their UPI payment">Code ${esc(upiCode(r.user_id))}</span>` : ''}</td>
-    <td>${esc(PLAN_NAMES[r.plan] || r.plan)}${now ? `<br><span class="code">${now}</span>` : ''}</td>
-    <td style="white-space:nowrap">${money(r.amount)}</td>
-    <td style="white-space:nowrap"><span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px">${esc(r.utr || '—')}</span>
+    <td data-label="Plan">${esc(PLAN_NAMES[r.plan] || r.plan)}${now ? `<br><span class="code">${now}</span>` : ''}</td>
+    <td data-label="Amount" style="white-space:nowrap">${money(r.amount)}</td>
+    <td data-label="UTR" style="white-space:nowrap"><span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px">${esc(r.utr || '—')}</span>
       ${r.utr ? `<button class="btn small" data-upi-copy="${esc(r.utr)}" aria-label="Copy UTR ${esc(r.utr)}">Copy</button>` : ''}</td>
-    <td class="clip" style="min-width:140px">${esc(r.payer_note || '')}${r.status === 'rejected' && r.reason ? `${r.payer_note ? '<br>' : ''}<span style="color:var(--bad)">Rejected: ${esc(r.reason)}</span>` : ''}</td>
-    <td><span class="pill ${tone}">${esc(label)}</span></td>
-    <td>${act}</td></tr>`;
+    <td data-label="Note" class="clip" style="min-width:140px">${esc(r.payer_note || '')}${r.status === 'rejected' && r.reason ? `${r.payer_note ? '<br>' : ''}<span style="color:var(--bad)">Rejected: ${esc(r.reason)}</span>` : ''}</td>
+    <td data-label="Status"><span class="pill ${tone}">${esc(label)}</span></td>
+    <td data-label="Action">${act}</td></tr>`;
   }).join('') || `<tr><td colspan="8" class="muted">${upiPays.length ? 'No UPI payments match.' : 'No UPI payments yet.'}</td></tr>`;
   $('#upiCount').textContent = `${fmtN(list.length)} of ${fmtN(upiPays.length)} UPI payment${upiPays.length === 1 ? '' : 's'}`;
   document.querySelectorAll('#upiRows [data-upi-member]').forEach(a => a.onclick = async e => {
@@ -4220,6 +4487,106 @@ function renderUpi() {
     toast('Payment rejected'); loadUpi();
   });
 }
+
+// ----- Wallet & Coins Management -----
+let walletRows = [], wlKindFilter = '';
+async function loadWallet() {
+  if (!members.length && can('members')) {
+    const [mRes, wBal] = await Promise.all([
+      sb.rpc('admin_members'),
+      sb.rpc('admin_wallet_balances').then(r => r, () => ({ data: [] }))
+    ]);
+    members = mRes?.data || [];
+    const map = {};
+    (wBal?.data || []).forEach(r => { map[r.user_id] = num(r.coin_balance); });
+    members.forEach(m => { m.coin_balance = map[m.id] ?? m.coin_balance ?? 0; });
+  }
+  const dl = $('#wlUserList');
+  if (dl) {
+    dl.innerHTML = members.slice(0, 300).map(m =>
+      `<option value="${esc(m.id)}">${esc(m.name || 'Unnamed')} · ${esc(m.email || m.phone || '')} (🪙 ${fmtN(m.coin_balance || 0)})</option>`
+    ).join('');
+  }
+  const { data, error } = await sb.rpc('admin_wallet_history', { p_user_id: null, p_kind: null });
+  if (error) {
+    $('#walletRows').innerHTML = `<tr><td colspan="9" class="muted">Wallet RPC not ready yet (${esc(error.message)}). Run migration 050_admin_enhancements.sql.</td></tr>`;
+    return;
+  }
+  walletRows = data || [];
+  badge('#wdBadge', walletRows.filter(r => r.kind === 'withdrawal' && r.status === 'pending').length);
+  renderWallet();
+}
+function renderWallet() {
+  document.querySelectorAll('#wlFilter [data-wl]').forEach(b => b.classList.toggle('on', b.dataset.wl === wlKindFilter));
+  const credits = walletRows.filter(r => r.kind === 'credit' || r.kind === 'deposit').reduce((s, r) => s + num(r.amount), 0);
+  const debits = walletRows.filter(r => r.kind === 'debit' || r.kind === 'withdrawal').reduce((s, r) => s + num(r.amount), 0);
+  const pendingWd = walletRows.filter(r => r.kind === 'withdrawal' && r.status === 'pending').length;
+  $('#walletKpis').innerHTML = kpiHtml([
+    ['Total Credits', fmtN(credits) + ' 🪙', 'Manual adds & deposits'],
+    ['Total Debits', fmtN(debits) + ' 🪙', 'Manual deducts & withdrawals'],
+    ['Pending Withdrawals', fmtN(pendingWd), pendingWd ? 'Action needed' : 'All clear'],
+    ['Transactions', fmtN(walletRows.length), 'Recorded wallet events']
+  ]);
+  const q = ($('#wlSearch')?.value || '').trim().toLowerCase();
+  const list = walletRows.filter(r =>
+    (!wlKindFilter || r.kind === wlKindFilter) &&
+    (!q || [r.member_name, r.member_email, r.reason, r.reference, r.user_id].some(v => String(v || '').toLowerCase().includes(q)))
+  );
+  $('#walletRows').innerHTML = list.map(r => {
+    const isPlus = r.kind === 'credit' || r.kind === 'deposit';
+    const act = r.kind === 'withdrawal' && r.status === 'pending'
+      ? `<div class="row" style="flex-wrap:nowrap"><button class="btn small primary" data-wd-ok="${esc(r.id)}">Approve</button><button class="btn small danger" data-wd-no="${esc(r.id)}">Reject</button></div>`
+      : '';
+    return `<tr style="cursor:default">
+      <td data-label="When" style="white-space:nowrap">${fmtTime(r.created_at)}</td>
+      <td data-label="Member"><b>${esc(r.member_name || 'Unnamed')}</b><br><span class="code">${esc(r.member_email || r.user_id?.slice(0, 8) || '')}</span></td>
+      <td data-label="Type"><span class="pill ${isPlus ? 'ok' : 'warn'}">${esc(r.kind)}</span></td>
+      <td data-label="Amount"><b style="color:${isPlus ? 'var(--ok)' : 'var(--bad)'}">${isPlus ? '+' : '-'}${fmtN(r.amount)} 🪙</b></td>
+      <td data-label="Balance">🪙 ${fmtN(r.balance_after)}</td>
+      <td data-label="Reason" class="clip">${esc(r.reason || '—')}</td>
+      <td data-label="Status"><span class="pill ${r.status === 'approved' || r.status === 'completed' ? 'ok' : r.status === 'rejected' ? 'bad' : 'warn'}">${esc(r.status)}</span></td>
+      <td data-label="By" class="code">${esc(r.admin_email || 'System')}</td>
+      <td data-label="Action">${act}</td>
+    </tr>`;
+  }).join('') || emptyRow(9, 'No wallet transactions yet.');
+  $('#walletCount').textContent = `${fmtN(list.length)} of ${fmtN(walletRows.length)} shown`;
+
+  document.querySelectorAll('#walletRows [data-wd-ok]').forEach(b => b.onclick = async () => {
+    if (!confirm('Approve this withdrawal request?')) return;
+    const { error } = await sb.rpc('admin_review_withdrawal', { p_id: +b.dataset.wdOk, p_approve: true, p_reason: '' });
+    if (error) return fail(error);
+    toast('Withdrawal approved'); loadWallet();
+  });
+  document.querySelectorAll('#walletRows [data-wd-no]').forEach(b => b.onclick = async () => {
+    const reason = prompt('Reason for rejecting withdrawal (coins will be refunded):', 'Verification failed');
+    if (reason === null) return;
+    const { error } = await sb.rpc('admin_review_withdrawal', { p_id: +b.dataset.wdNo, p_approve: false, p_reason: reason.trim() });
+    if (error) return fail(error);
+    toast('Withdrawal rejected & coins refunded'); loadWallet();
+  });
+}
+document.querySelectorAll('#wlFilter [data-wl]').forEach(b => b.onclick = () => { wlKindFilter = b.dataset.wl; renderWallet(); });
+$('#wlSearch')?.addEventListener('input', renderWallet);
+$('#walletAdjustForm')?.addEventListener('submit', async e => {
+  e.preventDefault();
+  const rawUser = $('#wlUserSearch').value.trim();
+  const match = members.find(m => m.id === rawUser || (m.email || '').toLowerCase() === rawUser.toLowerCase() || (m.name || '').toLowerCase() === rawUser.toLowerCase());
+  const uid = match ? match.id : rawUser;
+  if (!/^[0-9a-f-]{36}$/i.test(uid)) return toast('Select a valid member or enter a full UUID');
+  const amt = parseInt($('#wlAmount').value, 10);
+  const kind = $('#wlKind').value;
+  const reason = $('#wlReason').value.trim();
+  if (!(amt > 0)) return toast('Enter coin amount > 0');
+  if (!reason) return toast('Reason is required for every adjustment');
+  const btn = $('#wlSubmit'); btn.disabled = true;
+  const { data: nxt, error } = await sb.rpc('admin_wallet_adjust', { p_user_id: uid, p_amount: amt, p_reason: reason, p_kind: kind });
+  btn.disabled = false;
+  if (error) return fail(error);
+  if (match) match.coin_balance = nxt;
+  $('#wlAmount').value = ''; $('#wlReason').value = '';
+  toast(`Wallet updated — New balance: ${fmtN(nxt)} coins`);
+  loadWallet();
+});
 
 // Record a manual payment.
 function paintPayPick() {
@@ -4765,6 +5132,50 @@ async function loadTeam() {
     const { error } = await sb.rpc('admin_remove_admin', { person: b.dataset.remove });
     if (error) return fail(error); toast('Removed from the team'); loadTeam();
   });
+  loadMfaStatus();
+}
+async function loadMfaStatus() {
+  const box = $('#mfaBody'); if (!box) return;
+  try {
+    const { data, error } = await sb.auth.mfa.listFactors();
+    if (error) throw error;
+    const totp = (data?.totp || []).filter(f => f.status === 'verified');
+    if (totp.length) {
+      box.innerHTML = `<div class="row"><span class="pill ok">2FA Enabled (Authenticator App)</span>
+        <button type="button" class="btn small danger" id="mfaDisable">Disable 2FA</button></div>`;
+      $('#mfaDisable').onclick = async () => {
+        if (!confirm('Disable Two-Factor Authentication for your admin account?')) return;
+        const { error: uErr } = await sb.auth.mfa.unenroll({ factorId: totp[0].id });
+        if (uErr) return fail(uErr);
+        toast('2FA disabled'); loadMfaStatus();
+      };
+    } else {
+      box.innerHTML = `<div class="row"><span class="pill warn">2FA Not Configured</span>
+        <button type="button" class="btn small primary" id="mfaEnable">Enable 2FA (Authenticator App)</button></div>`;
+      $('#mfaEnable').onclick = async () => {
+        const { data: en, error: eErr } = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Everlane Admin' });
+        if (eErr) return fail(eErr);
+        box.innerHTML = `<div class="card pad" style="background:var(--bg);margin-top:8px">
+          <p class="sub" style="margin-bottom:8px">Scan this QR code in Google Authenticator / Authy, then enter the 6-digit code:</p>
+          <div style="background:#fff;display:inline-block;padding:8px;border-radius:10px">${en.totp.qr_code.startsWith('data:') ? `<img src="${en.totp.qr_code}" width="160" height="160" alt="2FA QR">` : en.totp.qr_code}</div>
+          <div class="row" style="margin-top:10px">
+            <input type="text" id="mfaCode" maxlength="6" placeholder="6-digit code" style="width:140px">
+            <button type="button" class="btn small primary" id="mfaVerify">Verify &amp; Activate</button>
+            <button type="button" class="btn small" id="mfaCancel">Cancel</button>
+          </div></div>`;
+        $('#mfaCancel').onclick = loadMfaStatus;
+        $('#mfaVerify').onclick = async () => {
+          const code = $('#mfaCode').value.trim();
+          if (!/^\d{6}$/.test(code)) return toast('Enter the 6-digit code');
+          const { error: vErr } = await sb.auth.mfa.challengeAndVerify({ factorId: en.id, code });
+          if (vErr) return fail(vErr);
+          toast('2FA enabled!'); loadMfaStatus();
+        };
+      };
+    }
+  } catch (e) {
+    box.innerHTML = `<span class="muted">2FA status unavailable: ${esc(e.message || e)}</span>`;
+  }
 }
 $('#addAdmin').onsubmit = async e => {
   e.preventDefault();
@@ -6123,8 +6534,37 @@ function renderDb() {
   const tables = (tech.tables || []).slice().sort((a, b) => num(b.rows) - num(a.rows));
   $('#dbKpis').innerHTML = kpiHtml([['Database size', fmtSize(tech.database_size)], ['Tables', fmtN(tables.length)],
     ['Sign-ins (24h)', fmtN(tech.sign_ins_24h)], ['Messages (24h)', fmtN(tech.messages_24h)]]);
-  $('#dbRows').innerHTML = tables.map(t => `<tr><td><b>${esc(t.table)}</b></td><td>${fmtN(t.rows)}</td><td>${esc(fmtSize(t.size))}</td></tr>`).join('') || emptyRow(3, 'No tables reported.');
+  $('#dbRows').innerHTML = tables.map(t => `<tr><td data-label="Table"><b>${esc(t.table)}</b></td><td data-label="Rows">${fmtN(t.rows)}</td><td data-label="Size">${esc(fmtSize(t.size))}</td></tr>`).join('') || emptyRow(3, 'No tables reported.');
 }
+$('#dbBackupBtn')?.addEventListener('click', async () => {
+  const st = $('#dbBackupStatus'); if (st) st.textContent = 'Exporting…';
+  const { data, error } = await sb.rpc('admin_backup_export');
+  if (error) { if (st) st.textContent = ''; return fail(error); }
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `everlane-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  if (st) st.textContent = 'Backup downloaded';
+  toast('Backup downloaded');
+});
+$('#dbRestoreFile')?.addEventListener('change', async e => {
+  const file = e.target.files?.[0]; if (!file) return;
+  try {
+    const parsed = JSON.parse(await file.text());
+    if (!parsed || !Array.isArray(parsed.app_config)) return toast('Invalid backup file');
+    if (!confirm(`Restore ${parsed.app_config.length} config entries from ${file.name}?`)) return;
+    const { error } = await sb.rpc('admin_backup_restore', { p_data: parsed });
+    if (error) return fail(error);
+    toast('Configuration restored from backup');
+    $('#dbBackupStatus').textContent = 'Restored ' + new Date().toLocaleTimeString('en-IN');
+  } catch (err) {
+    toast('Failed to parse backup JSON');
+  } finally {
+    e.target.value = '';
+  }
+});
 function renderJobs() {
   $('#jobRows').innerHTML = (tech.jobs || []).map(j => `<tr><td><b>${esc(j.job)}</b></td><td><span class="code">${esc(j.schedule || '—')}</span></td>
     <td>${!j.active ? '<span class="pill muted">Paused</span>' : num(j.failures_24h) ? '<span class="pill bad">Failing</span>' : '<span class="pill ok">Running</span>'}</td>
