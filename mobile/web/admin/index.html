@@ -2587,12 +2587,10 @@ function openMember(id) {
     <div class="actionbar">
       <button class="btn small ${can('export') ? '' : 'hidden'}" data-export>Export their data (JSON)</button>
       ${m.deleted_at
-        ? `<button class="btn small primary ${can('moderate') ? '' : 'hidden'}" data-act="restore">Restore account</button><button class="btn small danger ${can('purge') ? '' : 'hidden'}" data-purge>Delete permanently</button>`
-        : `<button class="btn small danger ${can('moderate') ? '' : 'hidden'}" data-delete>Delete account</button>`}
+        ? `<button class="btn small primary ${can('moderate') ? '' : 'hidden'}" data-act="restore">Restore account</button><button class="btn small danger ${can('purge') || can('moderate') ? '' : 'hidden'}" data-purge>Delete permanently</button>`
+        : `<button class="btn small danger ${can('purge') || can('moderate') ? '' : 'hidden'}" data-purge>Delete account</button>`}
     </div>
-    <p class="muted" style="font-size:12px;margin:6px 0 24px">${m.deleted_at
-      ? 'Deleted accounts are hidden and signed out, and can be restored. Deleting permanently removes the account, profile, photos, likes, matches and messages, and can’t be undone.'
-      : 'Deleting hides the account and signs them out; you can restore it until you delete it permanently. Use the export for data access requests.'}</p>
+    <p class="muted" style="font-size:12px;margin:6px 0 24px">Permanently removes the account, profile, photos, likes, matches and messages, and signs them out immediately. This cannot be undone.</p>
   </aside>`;
   const close = () => ov.innerHTML = '';
   const reload = async () => { await loadMembers(); openMember(id); };
@@ -2660,22 +2658,26 @@ function openMember(id) {
   };
 
   $('[data-export]', ov).onclick = () => downloadExport(m.id);
-  $('[data-delete]', ov)?.addEventListener('click', () => {
-    const reason = prompt(`Delete ${m.name || 'this member'}’s account? They’re signed out and hidden; you can restore it later.\n\nReason (only admins see this):`, '');
-    if (reason !== null) act('delete', { reason: reason.trim() }, 'Account deleted');
-  });
   $('[data-purge]', ov)?.addEventListener('click', async () => {
-    const typed = prompt(`This permanently removes ${m.name || 'this member'}’s account and everything in it. It can’t be undone.\n\nType DELETE to confirm:`, '');
-    if (typed === null) return;
-    // Phone keyboards capitalise and add spaces, so any case is fine.
-    if (typed.trim().toUpperCase() !== 'DELETE') return toast('Not deleted: type DELETE to confirm');
+    if (!confirm(`Permanently delete ${m.name || 'this member'}’s account?\n\nThis removes their profile, photos, matches, and messages from the database and signs them out immediately. This cannot be undone.`)) return;
+    const btn = $('[data-purge]', ov); if (btn) btn.disabled = true;
     const { data: files, error } = await sb.rpc('admin_purge_member', { member: m.id });
-    if (error) return fail(error);
-    await Promise.all([
-      files.photos?.length && sb.storage.from('photos').remove(files.photos),
-      files.voice?.length && sb.storage.from('voice').remove(files.voice),
-      files.verifications?.length && sb.storage.from('verifications').remove(files.verifications)]);
-    toast('Deleted permanently'); close(); loadMembers();
+    if (error) {
+      if (btn) btn.disabled = false;
+      return fail(error);
+    }
+    try {
+      await Promise.all([
+        files?.photos?.length && sb.storage.from('photos').remove(files.photos),
+        files?.voice?.length && sb.storage.from('voice').remove(files.voice),
+        files?.verifications?.length && sb.storage.from('verifications').remove(files.verifications)
+      ]);
+    } catch (_) {}
+    members = members.filter(x => x.id !== m.id);
+    toast('Account permanently deleted');
+    close();
+    renderMembers();
+    loadMembers();
   });
 
   sb.rpc('admin_member_security', { member: m.id }).then(({ data, error }) => {

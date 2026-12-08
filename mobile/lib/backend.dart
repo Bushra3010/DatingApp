@@ -203,10 +203,16 @@ class ProfileBackend {
   /// to everything else (see migration 006).
   Future<void> deleteAccount(
       {required List<String> photos, String voice = ''}) async {
-    if (photos.isNotEmpty) await client.storage.from(_bucket).remove(photos);
-    if (voice.isNotEmpty) await deleteVoice(voice);
+    try {
+      if (photos.isNotEmpty) await client.storage.from(_bucket).remove(photos);
+    } catch (_) {}
+    try {
+      if (voice.isNotEmpty) await deleteVoice(voice);
+    } catch (_) {}
     await client.rpc('delete_my_account');
-    await client.auth.signOut();
+    try {
+      await client.auth.signOut(scope: SignOutScope.local);
+    } catch (_) {}
   }
 
   // ---- Admin-managed content (readable without signing in) ----
