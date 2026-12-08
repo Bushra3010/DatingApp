@@ -2661,7 +2661,15 @@ function openMember(id) {
   $('[data-purge]', ov)?.addEventListener('click', async () => {
     if (!confirm(`Permanently delete ${m.name || 'this member'}’s account?\n\nThis removes their profile, photos, matches, and messages from the database and signs them out immediately. This cannot be undone.`)) return;
     const btn = $('[data-purge]', ov); if (btn) btn.disabled = true;
-    const { data: files, error } = await sb.rpc('admin_purge_member', { member: m.id });
+    let { data: files, error } = await sb.rpc('admin_purge_member', { member: m.id });
+    if (error && /delete the account first/i.test(error.message || '')) {
+      const soft = await sb.rpc('admin_moderate', { member: m.id, action: 'delete', reason: 'Deleted by admin' });
+      if (soft.error) {
+        if (btn) btn.disabled = false;
+        return fail(soft.error);
+      }
+      ({ data: files, error } = await sb.rpc('admin_purge_member', { member: m.id }));
+    }
     if (error) {
       if (btn) btn.disabled = false;
       return fail(error);
